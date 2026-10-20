@@ -2,7 +2,7 @@
   "version": "CP-012-phase-1",
   "source": {
     "html": "prototype/signswipe.html",
-    "htmlSha256": "20479f1f00def2ddc53daac698ce586278091c385ecd06fe1efdf54a40ccfe8b",
+    "htmlSha256": "37363f35bdf1732b067ac884dd0cce3c896a2021a3adb77d15acf03c76356ec0",
     "css": "prototype/pastel-theme.css",
     "cssSha256": "9420b5e40bcbac2210fb6729b0c20638b359689f8206f52210e0dc9c91c2a8cf"
   },

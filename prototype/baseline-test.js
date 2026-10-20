@@ -22,6 +22,8 @@ function sourceArray(name, nextLine) {
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
 assert.equal(baseline.source.htmlSha256, sha256(html), 'HTML changed: review and recapture the baseline');
 assert.equal(baseline.source.cssSha256, sha256(css), 'theme changed: review and recapture the baseline');
+assert(html.includes('<span class="guide-key">←</span> Reveal the answer'), 'desktop guide must match the first left swipe');
+assert(html.includes('<span class="guide-key">←</span> Swipe left again to practice'), 'desktop guide must explain the second left swipe');
 
 const cardFields = ['id', 'ko', 'en', 'roman', 'context', 'cat', 'safety'];
 const cards = sourceArray('cards', 'for \\(const card of cards\\)');
@@ -29,6 +31,8 @@ const normalizedCards = cards.map(card => Object.fromEntries(cardFields.filter(k
 assert.deepEqual(normalizedCards, baseline.cards, 'card IDs, copy, category, and safety flags are frozen');
 assert.equal(new Set(cards.map(card => card.id)).size, 21, 'card IDs must be unique');
 assert.equal(cards.length, 21);
+const streetPhotoIds = sourceArray('streetPhotoIds', 'for \\(const id of streetPhotoIds\\)');
+assert.deepEqual(streetPhotoIds, cards.map(card => card.id), 'every card must use its own embedded-sign street photo');
 
 const decks = sourceArray('decks', 'const deckById');
 const normalizedDecks = decks.map(({ id, title, description, ids }) => ({ id, title, description, ids }));
@@ -51,8 +55,11 @@ const demoShortcuts = [...html.matchAll(/data-demo="([^"]+)"/g)].map(match => ma
 assert.deepEqual(demoShortcuts, baseline.demoShortcuts, 'desktop QA shortcuts changed');
 
 const typecastIds = cards.map(card => card.id);
+assert.equal(baseline.audio.typecastCount, typecastIds.length);
 for (const id of typecastIds) {
-  assert(fs.existsSync(path.join(__dirname, 'assets', 'street-signs', `${id}.png`)), `${id} photo missing`);
+  const image = fs.readFileSync(path.join(__dirname, 'assets', 'street-signs', `${id}.png`));
+  assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `${id} photo is not PNG`);
+  assert(image.readUInt32BE(16) > 0 && image.readUInt32BE(20) > 0, `${id} photo dimensions are invalid`);
   assert(fs.existsSync(path.join(__dirname, 'assets', 'audio', `${id}.mp3`)), `${id} Typecast audio missing`);
 }
 const geminiCode = fs.readFileSync(path.join(__dirname, 'assets', 'audio', 'gemini', 'catalog.js'), 'utf8');
@@ -75,6 +82,7 @@ for (let number = 1; number <= 16; number++) {
 }
 
 assert(baseline.captureStates.length >= 12, 'track all major visual states');
+assert.equal(new Set(baseline.captureStates.map(state => state.id)).size, baseline.captureStates.length, 'capture IDs must be unique');
 for (const state of baseline.captureStates) assert(trace.includes(state.id), `${state.id} not documented`);
 assert(['captured', 'blocked'].includes(baseline.visualEvidence.status));
 if (baseline.visualEvidence.status === 'captured') {
@@ -90,6 +98,7 @@ if (baseline.visualEvidence.status === 'captured') {
 } else {
   assert(baseline.visualEvidence.reason, 'blocked visual evidence requires a reason');
   console.warn(`Visual capture pending: ${baseline.visualEvidence.reason}`);
+  if (process.argv.includes('--require-visual')) assert.fail('Phase 1 cannot be completed without visual captures and an interaction recording');
 }
 
 console.log(`Phase 1 source baseline verified: ${cards.length} cards, ${decks.length} decks, ${screens.length} screens, ${actions.length} actions; ${baseline.captureStates.length} visual states planned.`);
