@@ -1,0 +1,12 @@
+{
+  "source": "api-page",
+  "generated_by": "codex",
+  "voice_name": "은경",
+  "voice_id": "tc_6a7446c19f2d7dfed990a900",
+  "model": "ssfm-v30",
+  "language": "kor",
+  "audio_format": "mp3",
+  "emotion_type": "preset",
+  "emotion_preset": "normal",
+  "emotion_intensity": 1.0
+}

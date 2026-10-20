@@ -1,0 +1,95 @@
+{
+  "provider": "Gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice_name": "Kore",
+  "style": "",
+  "language": "ko-KR",
+  "files": {
+    "exit": {
+      "text": "출구",
+      "file": "exit.wav",
+      "mime_type": "audio/wav"
+    },
+    "transfer": {
+      "text": "환승",
+      "file": "transfer.wav",
+      "mime_type": "audio/wav"
+    },
+    "platform": {
+      "text": "승강장",
+      "file": "platform.wav",
+      "mime_type": "audio/wav"
+    },
+    "entrance": {
+      "text": "입구",
+      "file": "entrance.wav",
+      "mime_type": "audio/wav"
+    },
+    "restaurant": {
+      "text": "식당",
+      "file": "restaurant.wav",
+      "mime_type": "audio/wav"
+    },
+    "takeout": {
+      "text": "포장",
+      "file": "takeout.wav",
+      "mime_type": "audio/wav"
+    },
+    "menu": {
+      "text": "메뉴",
+      "file": "menu.wav",
+      "mime_type": "audio/wav"
+    },
+    "cafe": {
+      "text": "카페",
+      "file": "cafe.wav",
+      "mime_type": "audio/wav"
+    },
+    "order": {
+      "text": "주문",
+      "file": "order.wav",
+      "mime_type": "audio/wav"
+    },
+    "open": {
+      "text": "영업중",
+      "file": "open.wav",
+      "mime_type": "audio/wav"
+    },
+    "sale": {
+      "text": "할인",
+      "file": "sale.wav",
+      "mime_type": "audio/wav"
+    },
+    "checkout": {
+      "text": "계산",
+      "file": "checkout.wav",
+      "mime_type": "audio/wav"
+    },
+    "restroom": {
+      "text": "화장실",
+      "file": "restroom.wav",
+      "mime_type": "audio/wav"
+    },
+    "information": {
+      "text": "안내",
+      "file": "information.wav",
+      "mime_type": "audio/wav"
+    },
+    "nosmoking": {
+      "text": "금연",
+      "file": "nosmoking.wav",
+      "mime_type": "audio/wav"
+    },
+    "danger": {
+      "text": "위험",
+      "file": "danger.wav",
+      "mime_type": "audio/wav"
+    },
+    "pharmacy": {
+      "text": "약국",
+      "file": "pharmacy.wav",
+      "mime_type": "audio/wav"
+    }
+  },
+  "generated_at": "2026-10-20T22:48:20.960Z"
+}

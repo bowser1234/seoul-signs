@@ -1,0 +1,12 @@
+{
+  "name": "signswipe-prototype",
+  "private": true,
+  "scripts": {
+    "generate:audio": "node generate-typecast-audio.mjs",
+    "test": "node baseline-test.js && node smoke-test.js && node gemini-audio-test.mjs",
+    "generate:audio:gemini": "node generate-gemini-audio.mjs"
+  },
+  "dependencies": {
+    "@neosapience/typecast-js": "latest"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "generated_at": "2026-10-20T12:41:25.199Z",
+  "provider": "Typecast",
+  "voice_name": "은경",
+  "voice_id": "tc_6a7446c19f2d7dfed990a900",
+  "model": "ssfm-v30",
+  "language": "kor",
+  "source": "api-page",
+  "generated_by": "codex",
+  "files": {
+    "exit": {
+      "text": "출구",
+      "file": "exit.mp3",
+      "duration_seconds": null
+    },
+    "transfer": {
+      "text": "환승",
+      "file": "transfer.mp3",
+      "duration_seconds": null
+    },
+    "platform": {
+      "text": "승강장",
+      "file": "platform.mp3",
+      "duration_seconds": null
+    },
+    "entrance": {
+      "text": "입구",
+      "file": "entrance.mp3",
+      "duration_seconds": null
+    },
+    "restaurant": {
+      "text": "식당",
+      "file": "restaurant.mp3",
+      "duration_seconds": null
+    },
+    "takeout": {
+      "text": "포장",
+      "file": "takeout.mp3",
+      "duration_seconds": null
+    },
+    "menu": {
+      "text": "메뉴",
+      "file": "menu.mp3",
+      "duration_seconds": null
+    },
+    "cafe": {
+      "text": "카페",
+      "file": "cafe.mp3",
+      "duration_seconds": null
+    },
+    "order": {
+      "text": "주문",
+      "file": "order.mp3",
+      "duration_seconds": null
+    },
+    "open": {
+      "text": "영업중",
+      "file": "open.mp3",
+      "duration_seconds": null
+    },
+    "sale": {
+      "text": "할인",
+      "file": "sale.mp3",
+      "duration_seconds": null
+    },
+    "checkout": {
+      "text": "계산",
+      "file": "checkout.mp3",
+      "duration_seconds": null
+    },
+    "restroom": {
+      "text": "화장실",
+      "file": "restroom.mp3",
+      "duration_seconds": null
+    },
+    "information": {
+      "text": "안내",
+      "file": "information.mp3",
+      "duration_seconds": null
+    },
+    "nosmoking": {
+      "text": "금연",
+      "file": "nosmoking.mp3",
+      "duration_seconds": null
+    },
+    "danger": {
+      "text": "위험",
+      "file": "danger.mp3",
+      "duration_seconds": null
+    },
+    "pharmacy": {
+      "text": "약국",
+      "file": "pharmacy.mp3",
+      "duration_seconds": null
+    },
+    "hospital": {
+      "text": "병원",
+      "file": "hospital.mp3",
+      "duration_seconds": null
+    },
+    "emergency": {
+      "text": "응급실",
+      "file": "emergency.mp3",
+      "duration_seconds": null
+    },
+    "checkin": {
+      "text": "체크인",
+      "file": "checkin.mp3",
+      "duration_seconds": null
+    },
+    "rooms": {
+      "text": "객실",
+      "file": "rooms.mp3",
+      "duration_seconds": null
+    }
+  }
+}

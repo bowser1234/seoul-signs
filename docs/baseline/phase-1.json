@@ -1,0 +1,74 @@
+{
+  "version": "CP-012-phase-1",
+  "source": {
+    "html": "prototype/signswipe.html",
+    "htmlSha256": "20479f1f00def2ddc53daac698ce586278091c385ecd06fe1efdf54a40ccfe8b",
+    "css": "prototype/pastel-theme.css",
+    "cssSha256": "9420b5e40bcbac2210fb6729b0c20638b359689f8206f52210e0dc9c91c2a8cf"
+  },
+  "cards": [
+    {"id":"exit","ko":"출구","en":"Exit","roman":"chulgu","context":"Used for an exit at a station or building.","cat":"transport"},
+    {"id":"transfer","ko":"환승","en":"Transfer","roman":"hwanseung","context":"Follow this sign to change subway lines or buses.","cat":"transport"},
+    {"id":"platform","ko":"승강장","en":"Platform","roman":"seunggangjang","context":"The place where you board a train.","cat":"transport"},
+    {"id":"entrance","ko":"입구","en":"Entrance","roman":"ipgu","context":"The way into a station or building.","cat":"transport"},
+    {"id":"restaurant","ko":"식당","en":"Restaurant","roman":"sikdang","context":"A place to sit down and eat.","cat":"restaurants"},
+    {"id":"takeout","ko":"포장","en":"Takeout","roman":"pojang","context":"Ask for food to take away.","cat":"restaurants"},
+    {"id":"menu","ko":"메뉴","en":"Menu","roman":"menyu","context":"Look here to see what food is offered.","cat":"restaurants"},
+    {"id":"cafe","ko":"카페","en":"Cafe","roman":"kape","context":"A place for coffee, tea, and a short break.","cat":"cafes"},
+    {"id":"order","ko":"주문","en":"Order","roman":"jumun","context":"You may see this where you place an order.","cat":"cafes"},
+    {"id":"open","ko":"영업중","en":"Open","roman":"yeongeopjung","context":"This shop is open for business now.","cat":"shops"},
+    {"id":"sale","ko":"할인","en":"Sale / discount","roman":"harin","context":"This item is available at a lower price.","cat":"shops"},
+    {"id":"checkout","ko":"계산","en":"Checkout","roman":"gyesan","context":"Pay for your items here.","cat":"shops"},
+    {"id":"restroom","ko":"화장실","en":"Restroom","roman":"hwajangsil","context":"Follow this sign to find a toilet.","cat":"everyday"},
+    {"id":"information","ko":"안내","en":"Information","roman":"annae","context":"Look here for directions or help.","cat":"everyday"},
+    {"id":"nosmoking","ko":"금연","en":"No smoking","roman":"geumyeon","context":"Smoking is not allowed in this area.","cat":"everyday","safety":true},
+    {"id":"danger","ko":"위험","en":"Danger","roman":"wiheom","context":"Stay alert and do not enter without permission.","cat":"everyday","safety":true},
+    {"id":"pharmacy","ko":"약국","en":"Pharmacy","roman":"yakguk","context":"A place to buy medicine and speak with a pharmacist.","cat":"health"},
+    {"id":"hospital","ko":"병원","en":"Hospital","roman":"byeongwon","context":"A place to see a doctor or receive medical care.","cat":"health","safety":true},
+    {"id":"emergency","ko":"응급실","en":"Emergency room","roman":"eunggeupsil","context":"Go here for urgent medical treatment.","cat":"health","safety":true},
+    {"id":"checkin","ko":"체크인","en":"Check-in","roman":"chekeuin","context":"Go here to register when you arrive at your hotel.","cat":"accommodation"},
+    {"id":"rooms","ko":"객실","en":"Guest rooms","roman":"gaeksil","context":"Follow this sign to the hotel rooms.","cat":"accommodation"}
+  ],
+  "decks": [
+    {"id":"essentials","title":"First signs in Korea","description":"Start with the words you will notice everywhere.","ids":["exit","pharmacy","open","restroom","cafe","restaurant","checkin","transfer","order","information"]},
+    {"id":"transport","title":"Transport","description":"Find exits, platforms, and transfers.","ids":["exit","transfer","platform","entrance"]},
+    {"id":"restaurants","title":"Restaurants","description":"Read menus and dining signs.","ids":["restaurant","takeout","menu"]},
+    {"id":"cafes","title":"Cafes","description":"Spot common words in cafes.","ids":["cafe","order"]},
+    {"id":"shops","title":"Shops","description":"Recognize store and checkout signs.","ids":["open","sale","checkout"]},
+    {"id":"everyday","title":"Everyday signs","description":"Navigate restrooms and public notices.","ids":["restroom","information","nosmoking","danger"]},
+    {"id":"health","title":"Health & safety","description":"Find hospitals, pharmacies, and emergency care.","ids":["hospital","pharmacy","emergency"]},
+    {"id":"accommodation","title":"Accommodation","description":"Understand check-in and guest signs.","ids":["checkin","rooms"]}
+  ],
+  "audio": {
+    "typecastCount": 21,
+    "geminiReady": ["cafe","checkout","danger","entrance","exit","information","menu","nosmoking","open","order","pharmacy","platform","restaurant","restroom","sale","takeout","transfer"],
+    "geminiFallback": ["checkin","emergency","hospital","rooms"]
+  },
+  "screens": ["deck","detail","email","explore","learning","my","onboarding","result","settings","signin","today","tutorial"],
+  "actions": ["about","answer","back","bookmark","card-detail","change-email","close-modal","confirm-delete","confirm-signout","continue-purpose","deck","delete-prompt","demo-social","email-screen","end-session","exit-prompt","image","language","purpose","reminder-time","report","report-reason","resume-session","reveal","segment","send-code","settings","signin","signout-prompt","skip-purpose","speak","start-deck","start-first","start-review","submit-report","tab","toggle-haptics","toggle-notifications","tutorial-back","undo","verify-code","voice-provider"],
+  "demoShortcuts": ["explore","learning","onboarding","reset","saved","today"],
+  "captureStates": [
+    {"id":"onboarding","route":"OB-01"},
+    {"id":"tutorial","route":"OB-02"},
+    {"id":"today","route":"H-01"},
+    {"id":"explore","route":"E-01"},
+    {"id":"deck","route":"D-01"},
+    {"id":"learning-hidden","route":"L-01"},
+    {"id":"learning-answer","route":"L-02"},
+    {"id":"learning-next","route":"L-01"},
+    {"id":"exit-confirm","route":"X-01"},
+    {"id":"result","route":"R-01"},
+    {"id":"my-saved","route":"M-01"},
+    {"id":"my-review","route":"M-01"},
+    {"id":"detail","route":"C-01"},
+    {"id":"report","route":"F-01"},
+    {"id":"settings","route":"S-01"},
+    {"id":"signin","route":"A-01"},
+    {"id":"email","route":"A-02"},
+    {"id":"delete-confirm","route":"P-01"}
+  ],
+  "visualEvidence": {
+    "status": "blocked",
+    "reason": "Current in-app browser local-tab observation was denied by browser URL security policy. No alternate browser or indirect capture is permitted in this run."
+  }
+}
