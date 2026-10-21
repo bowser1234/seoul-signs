@@ -4,7 +4,8 @@
     "html": "prototype/signswipe.html",
     "htmlSha256": "1c75e1e678a9f0d4747888489aa8e5bba2d9a03abed8938536af4115c6d1d08c",
     "css": "prototype/pastel-theme.css",
-    "cssSha256": "90fbe1d45c176036eb767a1937d5fd4d570896154a7687f0268be71f728d92a6"
+    "cssSha256": "90fbe1d45c176036eb767a1937d5fd4d570896154a7687f0268be71f728d92a6",
+    "mediaSha256": "4ec344bf8c4ae78247bd855cec5b9f4b791de6ae82ce0fcc36f56d74a23cf0a5"
   },
   "cards": [
     {"id":"exit","ko":"출구","en":"Exit","roman":"chulgu","context":"Used for an exit at a station or building.","cat":"transport"},

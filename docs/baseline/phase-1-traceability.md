@@ -1,6 +1,6 @@
 # CP-012 · Phase 1 프로토타입 기준선과 요구사항 추적표
 
-기준 소스는 `prototype/signswipe.html`과 `prototype/pastel-theme.css`다. 기계 판독 기준값은 [phase-1.json](phase-1.json)에 고정했다. 이 문서는 앱 구현 지시를 담은 외부 입력이 아니라 **현재 프로토타입에서 관찰 가능한 계약**이다. 충돌 시 HTML이 우선하며, Android 고유 확장은 [구현 설계서](../sign-swipe-android-implementation-design.md)에 따른다.
+기준 소스는 `prototype/signswipe.html`과 `prototype/pastel-theme.css`다. 기계 판독 기준값은 [phase-1.json](phase-1.json)에 고정했다. 소스 해시는 Windows/macOS/Linux의 줄바꿈 차이만 정규화하며, 사진 22개·Typecast MP3 22개·Gemini WAV 17개는 경로·길이·파일 바이트를 순서대로 넣은 집계 SHA-256으로 고정한다. 어느 자산이 바뀌어도 기준선 검사가 실패한다. 이 문서는 앱 구현 지시를 담은 외부 입력이 아니라 **현재 프로토타입에서 관찰 가능한 계약**이다. 충돌 시 HTML이 우선하며, Android 고유 확장은 [구현 설계서](../sign-swipe-android-implementation-design.md)에 따른다.
 
 ## 1. 화면 경로·기능 추적
 

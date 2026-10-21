@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { hashSource, hashMedia, validateVisualTrace } = require('./baseline-contract');
 
 const projectRoot = path.resolve(__dirname, '..');
 const baselineRoot = path.join(projectRoot, 'docs', 'baseline');
@@ -19,9 +19,8 @@ function sourceArray(name, nextLine) {
   return JSON.parse(JSON.stringify(vm.runInNewContext(match[1])));
 }
 
-const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
-assert.equal(baseline.source.htmlSha256, sha256(html), 'HTML changed: review and recapture the baseline');
-assert.equal(baseline.source.cssSha256, sha256(css), 'theme changed: review and recapture the baseline');
+assert.equal(baseline.source.htmlSha256, hashSource(html), 'HTML changed: review and recapture the baseline');
+assert.equal(baseline.source.cssSha256, hashSource(css), 'theme changed: review and recapture the baseline');
 assert(html.includes('<span class="guide-key">←</span> Reveal the answer'), 'desktop guide must match the first left swipe');
 assert(html.includes('<span class="guide-key">←</span> Swipe left again to practice'), 'desktop guide must explain the second left swipe');
 
@@ -74,6 +73,16 @@ assert.deepEqual(ready, baseline.audio.geminiReady, 'Gemini inventory changed');
 const missing = typecastIds.filter(id => !ready.includes(id)).sort();
 assert.deepEqual(missing, baseline.audio.geminiFallback, 'fallback inventory changed');
 for (const id of ready) assert(fs.existsSync(path.join(__dirname, 'assets', 'audio', 'gemini', `${id}.wav`)), `${id} Gemini audio missing`);
+const mediaPaths = [
+  ...cards.map(card => `assets/street-signs/${card.id}.png`),
+  ...typecastIds.map(id => `assets/audio/${id}.mp3`),
+  ...ready.map(id => `assets/audio/gemini/${id}.wav`),
+];
+assert.equal(
+  hashMedia(mediaPaths, relativePath => fs.readFileSync(path.join(__dirname, relativePath))),
+  baseline.source.mediaSha256,
+  'A bundled image or pronunciation file changed: review and recapture the baseline',
+);
 
 const trace = fs.readFileSync(path.join(baselineRoot, 'phase-1-traceability.md'), 'utf8');
 for (const screen of screens) assert(trace.includes(`| ${screen} |`), `${screen} missing from traceability`);
@@ -90,9 +99,8 @@ assert.equal(new Set(baseline.captureStates.map(state => state.id)).size, baseli
 assert.equal(new Set(baseline.captureStates.map(state => state.testId)).size, baseline.captureStates.length, 'visual test IDs must be unique');
 for (const state of baseline.captureStates) {
   assert.match(state.testId, /^V\d{2}$/, `${state.id} needs a visual test ID`);
-  assert(trace.includes(state.id), `${state.id} not documented`);
-  assert(trace.includes('`' + state.testId + '`'), `${state.testId} missing from traceability`);
 }
+assert.deepEqual(validateVisualTrace(baseline.captureStates, trace), [], 'visual test ID, capture ID and screen route must match');
 assert(['captured', 'blocked'].includes(baseline.visualEvidence.status));
 if (baseline.visualEvidence.status === 'captured') {
   for (const state of baseline.captureStates) {
