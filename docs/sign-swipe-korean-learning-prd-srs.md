@@ -8,15 +8,15 @@
 | 출시 플랫폼 | Android 세로형 모바일 앱 |
 | 최초 UI 언어 | 영어. 학습 대상 문구와 발음은 한국어 |
 | 인터랙션·시각 기준 | [signswipe.html](../prototype/signswipe.html) 및 [pastel-theme.css](../prototype/pastel-theme.css) |
-| 콘텐츠 기준 | 프로토타입의 21개 카드, 8개 덱, 로컬 사진과 음성 파일 |
+| 콘텐츠 기준 | 프로토타입의 22개 카드, 8개 덱, 로컬 사진과 준비된 음성 파일 |
 
 ## 0. 문서 사용 원칙과 구현 범위
 
 이 문서는 현재 동작하는 HTML 프로토타입을 Android 앱으로 옮기기 위한 제품·기능·화면·상태 명세다. 화면의 실제 배치, 색, 이미지 크롭, 전환 감각, 영어 문구는 위 두 프로토타입 파일을 최우선 시각 기준으로 삼는다. 이 문서의 수치와 규칙은 프로토타입의 동작을 설명하고 Android에서 빠뜨리지 않기 위한 것이다. 둘이 충돌하면 **현재 HTML의 사용자 경험을 우선**하고, 앱 개발 중 변경이 필요하면 문서와 디자인을 함께 개정한다.
 
-최초 Android 구현 범위는 오프라인으로 동작하는 21개 간판 학습, 스와이프, 답 팝업, 복습, 저장, 결과, 음성 선택과 로컬 설정이다. 기존 문서에 있던 300개 카드, 서버 API, 실제 계정 동기화, 실시간 알림, 관리자 운영 기능은 이 구현의 필수 범위가 아니다. 프로토타입의 로그인·신고·알림 화면은 **시연용 로컬 흐름**이며, 배포용 앱에서 실제 기능인 것처럼 표시해서는 안 된다. 화면 재현과 실제 서비스 연동을 구분한다.
+최초 Android 구현 범위는 오프라인으로 동작하는 22개 간판 학습, 스와이프, 답 팝업, 복습, 저장, 결과, 음성 선택과 로컬 설정이다. 기존 문서에 있던 300개 카드, 서버 API, 실제 계정 동기화, 실시간 알림, 관리자 운영 기능은 이 구현의 필수 범위가 아니다. 프로토타입의 로그인·신고·알림 화면은 **시연용 로컬 흐름**이며, 배포용 앱에서 실제 기능인 것처럼 표시해서는 안 된다. 화면 재현과 실제 서비스 연동을 구분한다.
 
-Android 구현은 Kotlin + Jetpack Compose 기반 네이티브 UI로 결정한다. HTML을 WebView로 감싼 결과가 아니라 동일한 사용자 경험을 재현한다. 21개 이미지·음성은 첫 버전에 포함하고, 학습 기록은 기기에 저장한다. 새 카드 공급·서버 동기화는 별도 단계다.
+Android 구현은 Kotlin + Jetpack Compose 기반 네이티브 UI로 결정한다. HTML을 WebView로 감싼 결과가 아니라 동일한 사용자 경험을 재현한다. 생성 이미지 22개와 Typecast 녹음 22개는 첫 버전에 포함한다. 학습 기록은 기기에 저장한다. 이후 카드 공급·서버 동기화는 별도 단계다.
 
 ## 1. 제품 목표와 사용자
 
@@ -37,7 +37,7 @@ Android 구현은 Kotlin + Jetpack Compose 기반 네이티브 UI로 결정한�
 | 구분 | Android 첫 구현 |
 | --- | --- |
 | 포함 | 온보딩, Today, Explore, 덱 소개, 전체 화면 카드 학습, 답 팝업, 북마크, 실행 취소, 복습 큐, 결과, My cards, 카드 상세, 설정, 두 음성 선택/미리 듣기, 로컬 저장 |
-| 포함 콘텐츠 | 실제 프로토타입과 같은 21개 카드 및 사진, 기본 덱 1개와 상황 덱 7개 |
+| 포함 콘텐츠 | 실제 프로토타입과 같은 22개 카드 및 사진, 기본 덱 1개와 상황 덱 7개 |
 | 시연 흐름 | 로그인·이메일 코드, 신고, 복습 알림, 데이터 삭제의 화면 구조와 로컬 상태 변화 |
 | 제외 | 실계정·메일 발송·기기 간 동기화·신고 서버 전송·푸시 알림·관리자 기능·카메라 번역·사용자 위치 기반 추천·자동 정답 채점 |
 
@@ -130,7 +130,7 @@ Android 구현은 Kotlin + Jetpack Compose 기반 네이티브 UI로 결정한�
 
 - Today 우상단 프로필에서 진입. Account, Learning, Pronunciation voice, App, Privacy 구역 순서다.
 - Pronunciation voice는 Typecast · 은경과 Gemini Flash · Kore의 단일 선택 항목이다. 선택 상태를 명확히 표시하고 즉시 로컬 저장한다. 각 항목의 미리 듣기 버튼은 “출구”를 재생하며 선택 상태를 바꾸지 않는다.
-- 현재 파일 준비 수는 Typecast 21/21, Gemini 17/21로 표시한다. Gemini를 고른 상태에서 녹음이 없는 카드는 Typecast로 자동 대체하고 그 사실을 화면에 알린다.
+- 현재 파일 준비 수는 Typecast 22/22, Gemini 17/22로 표시한다. Gemini를 고른 상태에서 녹음이 없는 다섯 카드(우체국 포함)는 Typecast로 자동 대체하고 그 사실을 화면에 알린다.
 - Review reminders는 프로토타입에서 상태 토글일 뿐 실제 알림이 아니다. Reminder time은 7:00 PM 안내 모달, Language는 English 안내 모달이다. Haptics 토글 상태는 저장하지만 HTML에는 실제 진동이 없다. Android 네이티브 구현에서는 켜짐일 때 경미한 조작 피드백을 연결하고 꺼짐이면 발생시키지 않는다.
 - Delete learning data, 데모 계정 삭제, About this prototype으로 이동할 수 있다.
 
@@ -158,7 +158,7 @@ Android 구현은 Kotlin + Jetpack Compose 기반 네이티브 UI로 결정한�
 | restaurants | Restaurants | restaurant, takeout, menu | 3 |
 | cafes | Cafes | cafe, order | 2 |
 | shops | Shops | open, sale, checkout | 3 |
-| everyday | Everyday signs | restroom, information, nosmoking, danger | 4 |
+| everyday | Everyday signs | restroom, information, postoffice, nosmoking, danger | 5 |
 | health | Health & safety | hospital, pharmacy, emergency | 3 |
 | accommodation | Accommodation | checkin, rooms | 2 |
 
@@ -166,7 +166,7 @@ Explore에는 essentials를 제외한 7개 덱만 나열한다. essentials는 To
 
 ### 5.2 카드 원문
 
-아래 원문은 HTML의 카드 배열과 일치한다. 이미지 경로는 각 ID에 대해 prototype/assets/street-signs/{id}.png이다. 최초 Android 빌드의 카드 데이터는 이 표와 프로토타입 자산을 그대로 묶는다.
+아래 원문은 HTML의 카드 배열과 일치한다. 이미지 경로는 모두 prototype/assets/street-signs/{id}.png이다. 최초 Android 빌드의 카드 데이터는 이 표와 프로토타입 자산을 그대로 묶는다.
 
 | ID | 한글 | 영어 뜻 | 로마자 | 덱 | 맥락 설명 |
 | --- | --- | --- | --- | --- | --- |
@@ -184,6 +184,7 @@ Explore에는 essentials를 제외한 7개 덱만 나열한다. essentials는 To
 | checkout | 계산 | Checkout | gyesan | shops | Pay for your items here. |
 | restroom | 화장실 | Restroom | hwajangsil | everyday | Follow this sign to find a toilet. |
 | information | 안내 | Information | annae | everyday | Look here for directions or help. |
+| postoffice | 우체국 | Post office | ucheguk | everyday | Look for this sign when you need to mail a letter or parcel. |
 | nosmoking | 금연 | No smoking | geumyeon | everyday | Smoking is not allowed in this area. |
 | danger | 위험 | Danger | wiheom | everyday | Stay alert and do not enter without permission. |
 | pharmacy | 약국 | Pharmacy | yakguk | health | A place to buy medicine and speak with a pharmacist. |
@@ -194,18 +195,18 @@ Explore에는 essentials를 제외한 7개 덱만 나열한다. essentials는 To
 
 Safety sign 배지는 nosmoking, danger, hospital, emergency에만 붙는다. 이 배지는 답을 누설하지 않고 주의를 환기한다.
 
-21개 사진은 **실제 촬영 사진이 아니라 실생활 간판처럼 보이도록 생성한 프로토타입 이미지**다. 문구는 이미지 안에 포함되며 학습 중 HTML 텍스트를 간판 위에 합성하지 않는다. Android 배포 전 한국어 철자 가독성, 간판의 자연스러움, 저작권·초상권·상표권, 안전·의료 설명을 사람 검수로 확인한다. 사진 크롭 시 학습 대상 문구가 잘리면 해당 이미지의 초점 또는 자산을 수정한다.
+22개 사진은 모두 **실제 촬영 사진이 아니라 실생활 간판처럼 보이도록 생성한 프로토타입 이미지**다. 우체국 카드는 로고 없는 새 생성 사진으로 교체했고 기존 사용자 제공 JPEG는 제거했다. 문구는 모두 이미지 안에 포함되며 학습 중 HTML 텍스트를 간판 위에 합성하지 않는다. Android 배포 전 한국어 철자 가독성, 간판의 자연스러움, 생성 이미지 이용 조건, 안전·의료 설명을 사람 검수로 확인한다. 사진 크롭 시 학습 대상 문구가 잘리면 전체 사진 맞춤 표시 또는 자산 수정으로 해결한다.
 
 ### 5.3 발음 자산
 
 | 선택 | 로컬 파일 | 현재 수 | 동작 |
 | --- | --- | ---: | --- |
-| Typecast · 은경 | prototype/assets/audio/{id}.mp3 | 21/21 | 기본값 |
-| Gemini Flash · Kore | prototype/assets/audio/gemini/{id}.wav | 17/21 | 가능한 카드에서 선택 재생 |
+| Typecast · 은경 | prototype/assets/audio/{id}.mp3 | 22/22 | 기본값 |
+| Gemini Flash · Kore | prototype/assets/audio/gemini/{id}.wav | 17/22 | 가능한 카드에서 선택 재생 |
 
-Gemini 미준비 ID는 hospital, emergency, checkin, rooms이다. 이 네 카드에서 Gemini가 선택되어 있으면 Typecast 파일을 재생하고 “Gemini is not ready …; playing Typecast instead.”를 보여준다. 선택 자체는 Gemini로 유지한다. 목록에 있다고 표시된 파일이 실제로 열리지 않으면 무음으로 넘어가지 말고 재생 오류를 알려준다. 오디오 재생 중 음성을 바꾸면 이전 음성을 정지한다. 미리 듣기는 출구 카드의 요청한 제공자 파일을 사용하며 설정 선택을 변경하지 않는다. 자동 재생은 하지 않는다.
+Gemini 미준비이지만 Typecast가 있는 ID는 hospital, emergency, checkin, rooms, postoffice이다. 이 다섯 카드에서 Gemini가 선택되어 있으면 Typecast 파일을 재생하고 “Gemini is not ready …; playing Typecast instead.”를 보여준다. 선택 자체는 유지한다. 목록에 있다고 표시된 파일이 실제로 열리지 않으면 무음으로 넘어가지 말고 재생 오류를 알려준다. 오디오 재생 중 음성을 바꾸면 이전 음성을 정지한다. 미리 듣기는 출구 카드의 요청한 제공자 파일을 사용하며 설정 선택을 변경하지 않는다. 자동 재생은 하지 않는다.
 
-Typecast/Gemini API는 앱 런타임에 호출하지 않는다. 음성 생성·교체는 빌드 전 별도 작업이며 API 키를 앱 패키지, 소스, 로그 또는 설정 데이터에 넣지 않는다. Gemini 파일과 준비 목록을 추가하면 재빌드 후 해당 카드는 자동으로 Gemini 재생 경로를 사용한다.
+Typecast/Gemini API는 앱 런타임에 호출하지 않는다. 음성 생성·교체는 빌드 전 별도 작업이며 API 키를 앱 패키지, 소스, 로그 또는 설정 데이터에 넣지 않는다. 우체국 Typecast 녹음과 매니페스트·브라우저 준비 목록은 완료되었다. Gemini 녹음은 선택 사항이며 생성 후 파일과 준비 목록을 갱신하면 해당 카드의 Gemini 재생 경로를 사용한다.
 
 ## 6. 기능·상태 규칙
 
@@ -258,7 +259,7 @@ review는 연속 known 수를 0으로 되돌린다. 당일 평가 횟수는 기�
 
 | 엔터티 | 필드/값 | 규칙 |
 | --- | --- | --- |
-| Card | id, ko, en, roman, context, category, image, safety | 21개 정적 콘텐츠. id는 진도·음성·북마크 연결 키 |
+| Card | id, ko, en, roman, context, category, image, safety | 22개 정적 콘텐츠. id는 진도·음성·북마크 연결 키 |
 | Deck | id, title, description, image, orderedCardIds | 위 8개 덱 순서 유지 |
 | Preferences | onboarded, purpose, voiceProvider, notifications, haptics | 최초값 false/travel/typecast/false/true |
 | CardProgress | cardId, lastAction, lastSeenAt, wasRevealed, knownCount, reviewCount, streak, dailyCount, dailyDate, nextReviewAt | 한 카드당 한 현재 상태; 평가 시 원자적 저장 |
@@ -280,11 +281,11 @@ Android 화면 전환과 수명주기 요구:
 
 | 요소 | Android 재현 기준 |
 | --- | --- |
-| 전체 인상 | 밝은 피치·화이트 바탕, 코랄 기본 동작, 민트 “안다”, 라벤더 저장, 앰버 Undo의 가벼운 게임 감성 |
-| 핵심 색 | 배경 #fff5f2, 표면 #fffdfb, 본문 #2e2426, 강조 #ff5976, 코랄 #f64769, 민트 #19b9a5, 앰버 #f3a81a, 라벤더 #a875e8 |
+| 전체 인상 | 밝은 크림 바탕과 밀크 화이트 표면, 라벤더 기본 동작·저장, 코랄 “모른다”, 민트 “안다”, 레몬색 팁의 가벼운 게임 감성 |
+| 핵심 색 | 배경 #FAF7EE, 표면 #FFFDF8, 본문 #1E2026, 라벤더 #9B6BFF, 코랄 #FF5E62, 민트 #4EBA87, 레몬 #FEF9DE |
 | 일반 화면 | 둥근 카드·알약 버튼·얕은 그림자·3개 하단 탭. 스크롤 영역과 하단 고정 동작 분리 |
-| 학습 화면 | 사진 우선 전체 화면, 약한 명암 오버레이, 상단 알약형 헤더, 스택 뒷장, 중앙 질문, 하단 원형 버튼 |
-| 답 팝업 | 밝은 둥근 시트가 약 0.32초에 위로 올라옴. 사진은 그대로 보이고 시트 내부만 필요 시 스크롤 |
+| 학습 화면 | 화면에서 가장 큰 면적의 사진을 둥근 흰색 액자 안에 표시. 약한 명암 오버레이, 상단 알약형 헤더, 스택 뒷장, 사진 하단 질문, 하단 원형 버튼 |
+| 답 팝업 | 왼쪽 스와이프 또는 “모른다”를 선택한 뒤에만 밝은 둥근 시트가 약 0.32초에 위로 올라옴. 사진은 시트 위쪽에 남고 시트 내부만 필요 시 스크롤 |
 | 카드 확정 | 약 0.2초 안팎의 좌/우 이동·회전·페이드. 확정 즉시 뒤 사진이 보이고 다음 카드가 자연스럽게 전면으로 옴 |
 | 축소 모션 | Android의 애니메이션 축소/제거 설정을 존중해 이동 효과를 줄여도 화면 상태·결과는 동일 |
 
@@ -319,7 +320,7 @@ Android 화면 전환과 수명주기 요구:
 | AC-11 | 음성 선택 후 앱 재실행 | 선택값과 상세/답 팝업의 선택 표시가 유지됨 |
 | AC-12 | 학습 중 앱 종료 후 24시간 내 재실행 | Resume/End 확인, 선택 시 같은 카드·답 공개 상태 복원 |
 | AC-13 | Saved에서 북마크 제거 → Undo | 3초 내 항목이 원위치로 복귀 |
-| AC-14 | 오프라인 최초 실행 | 사진·21개 Typecast 발음·17개 Gemini 발음·학습 진도 기능 정상 |
+| AC-14 | 오프라인 최초 실행 | 사진 22개·준비된 Typecast 발음 22개·Gemini 발음 17개·학습 진도 기능 정상. 우체국 Listen은 Typecast를 재생하고 Gemini 선택 시 대체 안내를 표시 |
 | AC-15 | 학습 데이터 삭제 | 진도·저장·로컬 신고·세션 삭제, 음성/목적 등 설정 유지 |
 | AC-16 | TalkBack/큰 글씨/화면 크기 변경 | 모든 동작에 접근 가능한 버튼이 있고 답 시트·설정의 필수 내용이 잘리지 않음 |
 
@@ -327,4 +328,4 @@ Android 화면 전환과 수명주기 요구:
 
 ## 11. 후속 단계로 분리한 결정
 
-실제 계정 동기화, 서버 신고, 알림 발송, 카드 수 확대, 콘텐츠 업데이트 채널, 유료화, iOS 지원은 현재 프로토타입으로 확정되지 않았다. 이 기능은 Android 첫 구현을 막지 않으며 각각 별도 요구사항·개인정보 검토·운영 설계가 필요하다. 특히 21개 생성 이미지를 수백 장의 실제 현장 사진으로 확대한다는 과거 가정은 이번 최종 범위에서 삭제했다.
+실제 계정 동기화, 서버 신고, 알림 발송, 22개를 넘는 카드 확대, 콘텐츠 업데이트 채널, 유료화, iOS 지원은 현재 프로토타입으로 확정되지 않았다. 이 기능은 Android 첫 구현을 막지 않으며 각각 별도 요구사항·개인정보 검토·운영 설계가 필요하다. 특히 기존 생성 이미지를 수백 장의 실제 현장 사진으로 확대한다는 과거 가정은 이번 최종 범위에서 삭제했다.

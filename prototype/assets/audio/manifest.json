@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-20T12:41:25.199Z",
+  "generated_at": "2026-10-21T02:01:03.276Z",
   "provider": "Typecast",
   "voice_name": "은경",
   "voice_id": "tc_6a7446c19f2d7dfed990a900",
@@ -111,6 +111,11 @@
     "rooms": {
       "text": "객실",
       "file": "rooms.mp3",
+      "duration_seconds": null
+    },
+    "postoffice": {
+      "text": "우체국",
+      "file": "postoffice.mp3",
       "duration_seconds": null
     }
   }

@@ -1,0 +1,1 @@
+window.SIGNSWIPE_TYPECAST = {"voice":"은경","ids":["exit","transfer","platform","entrance","restaurant","takeout","menu","cafe","order","open","sale","checkout","restroom","information","nosmoking","danger","pharmacy","hospital","emergency","checkin","rooms","postoffice"]};

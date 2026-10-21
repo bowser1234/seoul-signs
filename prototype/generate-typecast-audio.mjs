@@ -38,6 +38,7 @@ const signs = [
   ['checkout', '계산'],
   ['restroom', '화장실'],
   ['information', '안내'],
+  ['postoffice', '우체국'],
   ['nosmoking', '금연'],
   ['danger', '위험'],
   ['pharmacy', '약국'],
@@ -46,6 +47,13 @@ const signs = [
   ['checkin', '체크인'],
   ['rooms', '객실'],
 ];
+const requestedIds = process.argv.slice(2);
+for (const id of requestedIds) {
+  if (!signs.some(([signId]) => signId === id)) throw new Error(`Unknown card: ${id}`);
+}
+const selectedSigns = requestedIds.length
+  ? signs.filter(([id]) => requestedIds.includes(id))
+  : signs;
 
 const normalizeName = value => String(value ?? '')
   .normalize('NFKC')
@@ -85,6 +93,19 @@ if (!voiceId) {
 
 console.log(`Using ${config.voice_name} (${voiceId}) with ${config.model}.`);
 
+const manifestPath = path.join(audioDir, 'manifest.json');
+let previous = null;
+try {
+  previous = JSON.parse(await readFile(manifestPath, 'utf8'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+if (requestedIds.length && previous && (
+  previous.voice_id !== voiceId || previous.model !== config.model ||
+  previous.language !== config.language || previous.provider !== 'Typecast'
+)) {
+  throw new Error('Existing Typecast manifest uses a different voice or model; targeted generation cannot mix recordings.');
+}
 const manifest = {
   generated_at: new Date().toISOString(),
   provider: 'Typecast',
@@ -94,10 +115,10 @@ const manifest = {
   language: config.language,
   source: config.source,
   generated_by: config.generated_by,
-  files: {},
+  files: requestedIds.length ? { ...previous?.files } : {},
 };
 
-for (const [id, text] of signs) {
+for (const [id, text] of selectedSigns) {
   const audio = await client.textToSpeech({
     text,
     voice_id: voiceId,
@@ -121,15 +142,21 @@ for (const [id, text] of signs) {
     ? 'mp3'
     : bytes.subarray(0, 4).toString('ascii') === 'RIFF' ? 'wav' : null;
   if (!format) throw new Error(`Unknown audio format for ${id}`);
-  const filename = `${id}.${format}`;
+  if (format !== 'mp3') throw new Error(`Expected MP3 audio for ${id}; no existing file was replaced.`);
+  const filename = `${id}.mp3`;
   await writeFile(path.join(audioDir, filename), bytes);
   manifest.files[id] = { text, file: filename, duration_seconds: audio.duration || null };
   console.log(`Saved ${filename} — ${text}`);
 }
 
 await writeFile(
-  path.join(audioDir, 'manifest.json'),
+  manifestPath,
   `${JSON.stringify(manifest, null, 2)}\n`,
   'utf8',
 );
-console.log(`Generated ${signs.length} audio files in ${audioDir}`);
+await writeFile(
+  path.join(audioDir, 'typecast-catalog.js'),
+  `window.SIGNSWIPE_TYPECAST = ${JSON.stringify({voice: config.voice_name, ids: Object.keys(manifest.files)})};\n`,
+  'utf8',
+);
+console.log(`Generated ${selectedSigns.length} audio files in ${audioDir}`);

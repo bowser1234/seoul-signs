@@ -29,8 +29,8 @@ const cardFields = ['id', 'ko', 'en', 'roman', 'context', 'cat', 'safety'];
 const cards = sourceArray('cards', 'for \\(const card of cards\\)');
 const normalizedCards = cards.map(card => Object.fromEntries(cardFields.filter(key => card[key] !== undefined).map(key => [key, card[key]])));
 assert.deepEqual(normalizedCards, baseline.cards, 'card IDs, copy, category, and safety flags are frozen');
-assert.equal(new Set(cards.map(card => card.id)).size, 21, 'card IDs must be unique');
-assert.equal(cards.length, 21);
+assert.equal(new Set(cards.map(card => card.id)).size, 22, 'card IDs must be unique');
+assert.equal(cards.length, 22);
 const streetPhotoIds = sourceArray('streetPhotoIds', 'for \\(const id of streetPhotoIds\\)');
 assert.deepEqual(streetPhotoIds, cards.map(card => card.id), 'every card must use its own embedded-sign street photo');
 
@@ -54,14 +54,18 @@ assert.deepEqual(screens, baseline.screens, 'HTML screen inventory changed');
 const demoShortcuts = [...html.matchAll(/data-demo="([^"]+)"/g)].map(match => match[1]).sort();
 assert.deepEqual(demoShortcuts, baseline.demoShortcuts, 'desktop QA shortcuts changed');
 
-const typecastIds = cards.map(card => card.id);
-assert.equal(baseline.audio.typecastCount, typecastIds.length);
-for (const id of typecastIds) {
+for (const id of cards.map(card => card.id)) {
   const image = fs.readFileSync(path.join(__dirname, 'assets', 'street-signs', `${id}.png`));
   assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `${id} photo is not PNG`);
   assert(image.readUInt32BE(16) > 0 && image.readUInt32BE(20) > 0, `${id} photo dimensions are invalid`);
-  assert(fs.existsSync(path.join(__dirname, 'assets', 'audio', `${id}.mp3`)), `${id} Typecast audio missing`);
 }
+const typecastCode = fs.readFileSync(path.join(__dirname, 'assets', 'audio', 'typecast-catalog.js'), 'utf8');
+const typecastContext = { window: {} };
+vm.runInNewContext(typecastCode, typecastContext);
+const typecastIds = [...typecastContext.window.SIGNSWIPE_TYPECAST.ids];
+assert.equal(typecastIds.length, baseline.audio.typecastCount);
+assert.deepEqual(cards.map(card => card.id).filter(id => !typecastIds.includes(id)), baseline.audio.typecastUnready);
+for (const id of typecastIds) assert(fs.existsSync(path.join(__dirname, 'assets', 'audio', `${id}.mp3`)), `${id} Typecast audio missing`);
 const geminiCode = fs.readFileSync(path.join(__dirname, 'assets', 'audio', 'gemini', 'catalog.js'), 'utf8');
 const geminiContext = { window: {} };
 vm.runInNewContext(geminiCode, geminiContext);
@@ -83,7 +87,12 @@ for (let number = 1; number <= 16; number++) {
 
 assert(baseline.captureStates.length >= 12, 'track all major visual states');
 assert.equal(new Set(baseline.captureStates.map(state => state.id)).size, baseline.captureStates.length, 'capture IDs must be unique');
-for (const state of baseline.captureStates) assert(trace.includes(state.id), `${state.id} not documented`);
+assert.equal(new Set(baseline.captureStates.map(state => state.testId)).size, baseline.captureStates.length, 'visual test IDs must be unique');
+for (const state of baseline.captureStates) {
+  assert.match(state.testId, /^V\d{2}$/, `${state.id} needs a visual test ID`);
+  assert(trace.includes(state.id), `${state.id} not documented`);
+  assert(trace.includes('`' + state.testId + '`'), `${state.testId} missing from traceability`);
+}
 assert(['captured', 'blocked'].includes(baseline.visualEvidence.status));
 if (baseline.visualEvidence.status === 'captured') {
   for (const state of baseline.captureStates) {

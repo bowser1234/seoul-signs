@@ -16,16 +16,22 @@ for (const name of ['metro', 'pharmacy', 'cafe', 'restaurant', 'public', 'hotel'
   assert(fs.existsSync(path.join(__dirname, 'assets', `${name}.png`)), `${name} photo exists`);
 }
 assert(fs.existsSync(path.join(__dirname, 'assets', 'convenience-evening.png')), 'new convenience store photo exists');
-const streetPhotoIds = ['exit','transfer','platform','entrance','restaurant','takeout','menu','cafe','order','open','sale','checkout','restroom','information','nosmoking','danger','pharmacy','hospital','emergency','checkin','rooms'];
+const streetPhotoIds = ['exit','transfer','platform','entrance','restaurant','takeout','menu','cafe','order','open','sale','checkout','restroom','information','postoffice','nosmoking','danger','pharmacy','hospital','emergency','checkin','rooms'];
+const audioManifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'assets', 'audio', 'manifest.json'), 'utf8'));
 for (const id of streetPhotoIds) {
   assert(fs.existsSync(path.join(__dirname, 'assets', 'street-signs', `${id}.png`)), `${id} street sign photo exists`);
-  const audio = fs.readFileSync(path.join(__dirname, 'assets', 'audio', `${id}.mp3`));
-  assert.equal(audio.subarray(0, 3).toString('ascii'), 'ID3', `${id} Typecast audio is MP3 data`);
+  if (audioManifest.files[id]) {
+    const audio = fs.readFileSync(path.join(__dirname, 'assets', 'audio', `${id}.mp3`));
+    assert.equal(audio.subarray(0, 3).toString('ascii'), 'ID3', `${id} Typecast audio is MP3 data`);
+  }
 }
-const audioManifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'assets', 'audio', 'manifest.json'), 'utf8'));
 assert.equal(audioManifest.source, 'api-page');
 assert.equal(audioManifest.generated_by, 'codex');
-assert.equal(Object.keys(audioManifest.files).length, 21);
+assert.equal(Object.keys(audioManifest.files).length, 22);
+const typecastCatalogSource = fs.readFileSync(path.join(__dirname, 'assets', 'audio', 'typecast-catalog.js'), 'utf8');
+const typecastContext = { window: {} };
+vm.runInNewContext(typecastCatalogSource, typecastContext);
+assert.deepEqual([...typecastContext.window.SIGNSWIPE_TYPECAST.ids], Object.keys(audioManifest.files));
 const geminiCatalogSource = fs.readFileSync(path.join(__dirname, 'assets', 'audio', 'gemini', 'catalog.js'), 'utf8');
 const geminiContext = { window: {} };
 vm.runInNewContext(geminiCatalogSource, geminiContext);
@@ -59,7 +65,7 @@ class AudioStub {
   play() { return Promise.resolve(); }
   pause() { this.paused=true; }
 }
-vm.runInNewContext(script, { Audio: AudioStub, document, localStorage, window: { SIGNSWIPE_GEMINI: { voice: 'Kore', ids: ['exit'] } }, setTimeout, clearTimeout, Date, console, location: { reload() {} } });
+vm.runInNewContext(script, { Audio: AudioStub, document, localStorage, window: { SIGNSWIPE_GEMINI: { voice: 'Kore', ids: ['exit'] }, SIGNSWIPE_TYPECAST: typecastContext.window.SIGNSWIPE_TYPECAST }, setTimeout, clearTimeout, Date, console, location: { reload() {} } });
 
 function action(name, dataset = {}) {
   const element = { dataset: { action: name, ...dataset }, classList: { contains() { return false; } } };
@@ -116,7 +122,8 @@ action('settings');
 includes('Make it yours.');
 includes('Typecast · 은경');
 includes('Gemini Flash · Kore');
-includes('1 / 21 signs ready');
+includes('22 / 22 signs ready');
+includes('1 / 22 signs ready');
 action('speak', {card:'exit'});
 assert.equal(playedAudio.at(-1).url,'assets/audio/exit.mp3');
 action('voice-preview', {provider:'gemini'});
@@ -152,4 +159,18 @@ action('deck', { deck: 'shops' });
 includes('Recognize store and checkout signs.');
 action('start-deck', { deck: 'shops' });
 includes('What does this sign mean?');
+action('tab', { tab: 'explore' });
+action('deck', { deck: 'everyday' });
+includes('5 signs');
+action('start-deck', { deck: 'everyday' });
+action('answer', { answer: 'known' });
+action('answer', { answer: 'known' });
+includes('postoffice.png');
+action('reveal');
+includes('Post office');
+action('speak', { card: 'postoffice' });
+assert.equal(playedAudio.at(-1).url, 'assets/audio/postoffice.mp3', 'post office plays the downloaded Typecast voice');
+action('voice-provider', {provider:'gemini'});
+action('speak', {card:'postoffice'});
+assert.equal(playedAudio.at(-1).url, 'assets/audio/postoffice.mp3', 'missing Gemini post office recording falls back to Typecast');
 console.log('Prototype smoke flow passed.');
