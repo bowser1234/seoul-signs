@@ -2,6 +2,7 @@ package com.seoulsigns.app
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -99,9 +100,26 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
     var japanese by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
-    var route by remember { mutableStateOf("welcome") }
+    var route by remember { mutableStateOf(if (state.hasResumableSession) "resume" else "welcome") }
     var purpose by remember { mutableStateOf<String?>(null) }
-    var selectedTab by remember { mutableStateOf("Explore") }
+    var selectedTab by remember { mutableStateOf("Today") }
+    var leaveConfirmation by remember { mutableStateOf(false) }
+
+    if (route == "resume") {
+        AlertDialog(
+            onDismissRequest = { },
+            containerColor = Paper,
+            title = { Text(if (japanese) "学習を再開しますか？" else "Resume your session?", color = Ink, fontWeight = FontWeight.Bold) },
+            text = { Text(if (japanese) "前回の続きから再開できます。" else "Your previous learning session is ready to continue.", color = Ink) },
+            confirmButton = {
+                TextButton(onClick = { route = "learning" }) { Text(if (japanese) "再開" else "Resume", color = Purple) }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.discardResumableSession(); route = "menu" }) { Text(if (japanese) "終了して今日へ" else "End session", color = Coral) }
+            },
+        )
+        return
+    }
 
     if (route == "welcome") {
         WelcomeScreen(
@@ -128,6 +146,7 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
             selectedTab = selectedTab,
             japanese = japanese,
             voice = state.voice,
+            hasResumableSession = state.hasResumableSession,
             bookmarks = state.bookmarks,
             allCards = viewModel.allCards(),
             onSelectTab = { selectedTab = it },
@@ -135,12 +154,15 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
             onVoice = viewModel::setVoice,
             onPreviewVoice = { viewModel.play("exit", it) },
             onStartDeck = { viewModel.startDeck(it); route = "learning" },
+            onResumeSession = { route = "learning" },
             onStartCard = { viewModel.startCard(it); route = "learning" },
             onStartSaved = { viewModel.startSavedCards(); route = "learning" },
             onToggleSaved = viewModel::toggleBookmark,
         )
         return
     }
+
+    BackHandler(enabled = route == "learning") { leaveConfirmation = true }
 
     val session = state.session
     val current = session.current?.id?.let(viewModel::card)
@@ -182,7 +204,9 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
                 CompletionScreen(
                     known = session.knownIds.size,
                     review = session.reviewIds.size,
+                    japanese = japanese,
                     onRestart = { viewModel.startDeck(state.deck) },
+                    onToday = { selectedTab = "Today"; route = "menu" },
                 )
             }
 
@@ -238,6 +262,20 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
     }
     if (settingsOpen) {
         VoiceDialog(japanese, state.voice, onSelect = viewModel::setVoice, onPreview = { voice -> current?.let { viewModel.play(it.id, voice) } }, onDismiss = { settingsOpen = false })
+    }
+    if (leaveConfirmation) {
+        AlertDialog(
+            onDismissRequest = { leaveConfirmation = false },
+            containerColor = Paper,
+            title = { Text(if (japanese) "学習を中断しますか？" else "Leave this session?", color = Ink, fontWeight = FontWeight.Bold) },
+            text = { Text(if (japanese) "進み具合は24時間保存され、次回再開できます。" else "Your progress will be saved for 24 hours so you can resume later.", color = Ink) },
+            confirmButton = {
+                TextButton(onClick = { leaveConfirmation = false; selectedTab = "Today"; route = "menu" }) { Text(if (japanese) "今日へ戻る" else "Back to Today", color = Purple) }
+            },
+            dismissButton = {
+                TextButton(onClick = { leaveConfirmation = false }) { Text(if (japanese) "学習を続ける" else "Keep learning", color = Ink) }
+            },
+        )
     }
 }
 
@@ -367,6 +405,7 @@ private fun MainMenuScreen(
     selectedTab: String,
     japanese: Boolean,
     voice: Voice,
+    hasResumableSession: Boolean,
     bookmarks: Set<String>,
     allCards: List<SignCard>,
     onSelectTab: (String) -> Unit,
@@ -374,11 +413,13 @@ private fun MainMenuScreen(
     onVoice: (Voice) -> Unit,
     onPreviewVoice: (Voice) -> Unit,
     onStartDeck: (String) -> Unit,
+    onResumeSession: () -> Unit,
     onStartCard: (String) -> Unit,
     onStartSaved: () -> Unit,
     onToggleSaved: (String) -> Unit,
 ) {
     val tabs = listOf(
+        Triple("Today", if (japanese) "今日" else "Today", Icons.Default.PlayArrow),
         Triple("Explore", if (japanese) "見つける" else "Explore", Icons.Default.Explore),
         Triple("Streets", if (japanese) "看板" else "Streets", Icons.Default.Map),
         Triple("Saved", if (japanese) "保存" else "Saved", Icons.Default.BookmarkBorder),
@@ -390,6 +431,7 @@ private fun MainMenuScreen(
                 Column(Modifier.weight(1f)) {
                     Text("Seoul Signs", color = Purple, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
                     Text(when (selectedTab) {
+                        "Today" -> if (japanese) "今日の学習を始めましょう" else "A little Korean for today"
                         "Explore" -> if (japanese) "韓国の街を知ろう" else "Learn Korean out in the city"
                         "Streets" -> if (japanese) "街の看板" else "Signs around you"
                         "Saved" -> if (japanese) "あとで復習" else "Keep useful signs close"
@@ -401,6 +443,7 @@ private fun MainMenuScreen(
             Divider(color = Color(0xFFEDE5D9))
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (selectedTab) {
+                    "Today" -> TodayTab(japanese, bookmarks.size, hasResumableSession, onStartDeck, onResumeSession)
                     "Explore" -> ExploreTab(japanese, allCards, onStartDeck)
                     "Streets" -> StreetsTab(japanese, allCards, onStartCard)
                     "Saved" -> SavedTab(japanese, allCards.filter { it.id in bookmarks }, onStartCard, onStartSaved, onToggleSaved)
@@ -423,7 +466,43 @@ private fun MainMenuScreen(
 }
 
 @Composable
+private fun TodayTab(japanese: Boolean, savedCount: Int, hasResumableSession: Boolean, onStartDeck: (String) -> Unit, onResumeSession: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Text(if (japanese) "今日も一歩ずつ" else "Ready for a quick lesson?", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+        Text(
+            if (japanese) "韓国の街でよく見る看板を10枚、気軽に練習しましょう。" else "Practice 10 useful signs you’ll see around Korea.",
+            color = Ink.copy(alpha = .72f),
+            fontSize = 15.sp,
+        )
+        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), shadowElevation = 2.dp) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PhotoImage("exit", Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp)))
+                Text(if (japanese) "韓国でまず覚えたい看板" else "First signs in Korea", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(if (japanese) "出口、薬局、トイレなど、旅先ですぐ役立つ言葉です。" else "Start with exits, pharmacies, restrooms, and other everyday signs.", color = Ink.copy(alpha = .72f))
+                Button(onClick = { onStartDeck("Essentials") }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Purple), shape = RoundedCornerShape(16.dp)) {
+                    Text(if (japanese) "今日の学習を始める" else "Start today’s lesson")
+                }
+                if (hasResumableSession) {
+                    OutlinedButton(onClick = onResumeSession, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                        Text(if (japanese) "前回の続きから再開" else "Resume previous session")
+                    }
+                }
+            }
+        }
+        Text(
+            if (japanese) "保存した看板：$savedCount枚" else "Saved signs: $savedCount",
+            color = Purple,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
 private fun ExploreTab(japanese: Boolean, allCards: List<SignCard>, onStartDeck: (String) -> Unit) {
+    var selectedDeck by remember { mutableStateOf<MenuDeck?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(if (japanese) "どこから始めますか？" else "Where would you like to start?", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 2.dp))
@@ -434,10 +513,30 @@ private fun ExploreTab(japanese: Boolean, allCards: List<SignCard>, onStartDeck:
                 deck = deck,
                 japanese = japanese,
                 count = count,
-                onClick = { onStartDeck(deck.id) },
+                onClick = { selectedDeck = deck },
                 allCards = allCards,
             )
         }
+    }
+    selectedDeck?.let { deck ->
+        AlertDialog(
+            onDismissRequest = { selectedDeck = null },
+            containerColor = Paper,
+            title = { Text(if (japanese) deck.titleJa else deck.titleEn, color = Ink, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PhotoImage(deck.photoId, Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(18.dp)))
+                    Text(if (japanese) deck.descriptionJa else deck.descriptionEn, color = Ink)
+                    Text("${deck.cardIds.size} ${if (japanese) "枚の看板" else if (deck.cardIds.size == 1) "sign" else "signs"}", color = Purple, fontWeight = FontWeight.Bold)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedDeck = null; onStartDeck(deck.id) }) { Text(if (japanese) "このデッキを始める" else "Start this deck", color = Purple) }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedDeck = null }) { Text(if (japanese) "閉じる" else "Close", color = Ink) }
+            },
+        )
     }
 }
 
@@ -458,10 +557,11 @@ private fun MenuDeckTile(deck: MenuDeck, japanese: Boolean, count: Int, onClick:
 
 @Composable
 private fun StreetsTab(japanese: Boolean, cards: List<SignCard>, onStartCard: (String) -> Unit) {
+    var selectedCard by remember { mutableStateOf<SignCard?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         item { Text(if (japanese) "看板を選んで学ぶ" else "Choose a sign to learn", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
         items(cards, key = { it.id }) { card ->
-            Surface(onClick = { onStartCard(card.id) }, color = Color.White, shape = RoundedCornerShape(18.dp), shadowElevation = 1.dp) {
+            Surface(onClick = { selectedCard = card }, color = Color.White, shape = RoundedCornerShape(18.dp), shadowElevation = 1.dp) {
                 Row(Modifier.fillMaxWidth().height(92.dp).padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
                     PhotoImage(card.id, Modifier.size(width = 88.dp, height = 78.dp).clip(RoundedCornerShape(13.dp)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -474,10 +574,12 @@ private fun StreetsTab(japanese: Boolean, cards: List<SignCard>, onStartCard: (S
             }
         }
     }
+    selectedCard?.let { card -> CardDetailDialog(card, japanese, onDismiss = { selectedCard = null }, onPractice = { selectedCard = null; onStartCard(card.id) }) }
 }
 
 @Composable
 private fun SavedTab(japanese: Boolean, cards: List<SignCard>, onStartCard: (String) -> Unit, onStartSaved: () -> Unit, onToggleSaved: (String) -> Unit) {
+    var selectedCard by remember { mutableStateOf<SignCard?>(null) }
     if (cards.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.BookmarkBorder, contentDescription = null, tint = Purple, modifier = Modifier.size(48.dp))
@@ -492,7 +594,7 @@ private fun SavedTab(japanese: Boolean, cards: List<SignCard>, onStartCard: (Str
             }
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(cards, key = { it.id }) { card ->
-                    Surface(onClick = { onStartCard(card.id) }, color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                    Surface(onClick = { selectedCard = card }, color = Color.White, shape = RoundedCornerShape(18.dp)) {
                         Row(Modifier.fillMaxWidth().height(90.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             PhotoImage(card.id, Modifier.size(width = 88.dp, height = 74.dp).clip(RoundedCornerShape(12.dp)))
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -506,6 +608,26 @@ private fun SavedTab(japanese: Boolean, cards: List<SignCard>, onStartCard: (Str
             }
         }
     }
+    selectedCard?.let { card -> CardDetailDialog(card, japanese, onDismiss = { selectedCard = null }, onPractice = { selectedCard = null; onStartCard(card.id) }) }
+}
+
+@Composable
+private fun CardDetailDialog(card: SignCard, japanese: Boolean, onDismiss: () -> Unit, onPractice: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Paper,
+        title = { Text(card.korean, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PhotoImage(card.id, Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(18.dp)))
+                Text("[${card.romanization}]", color = Purple, fontWeight = FontWeight.Bold)
+                Text(if (japanese) card.japanese else card.english, color = Coral, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(if (japanese) card.contextJapanese else card.contextEnglish, color = Ink)
+            }
+        },
+        confirmButton = { TextButton(onClick = onPractice) { Text(if (japanese) "この看板を練習" else "Practice this sign", color = Purple) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(if (japanese) "閉じる" else "Close", color = Ink) } },
+    )
 }
 
 @Composable
@@ -743,14 +865,15 @@ private fun VoiceOption(title: String, option: Voice, selected: Voice, onSelect:
 }
 
 @Composable
-private fun CompletionScreen(known: Int, review: Int, onRestart: () -> Unit) {
+private fun CompletionScreen(known: Int, review: Int, japanese: Boolean, onRestart: () -> Unit, onToday: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Paper).padding(28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Nice work!", fontSize = 38.sp, color = Purple, fontWeight = FontWeight.ExtraBold)
-        Text("You practiced ${known + review} signs", color = Ink, fontSize = 18.sp)
+        Text(if (japanese) "おつかれさま！" else "Nice work!", fontSize = 38.sp, color = Purple, fontWeight = FontWeight.ExtraBold)
+        Text(if (japanese) "${known + review}枚の看板を練習しました" else "You practiced ${known + review} signs", color = Ink, fontSize = 18.sp)
         Spacer(Modifier.height(18.dp))
-        Text("✓  Known: $known      ↻  Review: $review", color = Ink)
+        Text(if (japanese) "✓ 覚えた：$known　↻ 復習：$review" else "✓  Known: $known      ↻  Review: $review", color = Ink)
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onRestart, colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text("Practice again") }
+        Button(onClick = onRestart, colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text(if (japanese) "もう一度練習" else "Practice again") }
+        TextButton(onClick = onToday) { Text(if (japanese) "今日に戻る" else "Back to Today", color = Ink) }
     }
 }
 

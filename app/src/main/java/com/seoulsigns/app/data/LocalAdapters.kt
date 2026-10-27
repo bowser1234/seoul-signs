@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.MediaPlayer
 import com.seoulsigns.app.domain.AudioPlayer
 import com.seoulsigns.app.domain.BookmarkStore
+import com.seoulsigns.app.domain.LearningSessionStore
+import com.seoulsigns.app.domain.SavedLearningSession
 import com.seoulsigns.app.domain.Voice
 import com.seoulsigns.app.domain.VoicePreference
 
@@ -22,6 +24,45 @@ class BookmarkSettings(context: Context) : BookmarkStore {
         preferences.edit().putStringSet("bookmarks", updated).apply()
         return saved
     }
+}
+
+class LearningSessionSettings(context: Context) : LearningSessionStore {
+    private val preferences = context.getSharedPreferences("signswipe-session", Context.MODE_PRIVATE)
+
+    override fun load(): SavedLearningSession? = runCatching {
+        val json = org.json.JSONObject(preferences.getString("session", null) ?: return null)
+        fun stringSet(key: String): Set<String> = buildSet {
+            val values = json.getJSONArray(key)
+            for (index in 0 until values.length()) add(values.getString(index))
+        }
+        val ids = buildList {
+            val values = json.getJSONArray("cardIds")
+            for (index in 0 until values.length()) add(values.getString(index))
+        }
+        SavedLearningSession(
+            deckId = json.getString("deckId"),
+            cardIds = ids,
+            index = json.getInt("index"),
+            answerVisible = json.getBoolean("answerVisible"),
+            knownIds = stringSet("knownIds"),
+            reviewIds = stringSet("reviewIds"),
+            savedAtMillis = json.getLong("savedAtMillis"),
+        )
+    }.getOrNull()
+
+    override fun save(session: SavedLearningSession) {
+        val json = org.json.JSONObject()
+            .put("deckId", session.deckId)
+            .put("cardIds", org.json.JSONArray(session.cardIds))
+            .put("index", session.index)
+            .put("answerVisible", session.answerVisible)
+            .put("knownIds", org.json.JSONArray(session.knownIds))
+            .put("reviewIds", org.json.JSONArray(session.reviewIds))
+            .put("savedAtMillis", session.savedAtMillis)
+        preferences.edit().putString("session", json.toString()).apply()
+    }
+
+    override fun clear() { preferences.edit().remove("session").apply() }
 }
 
 class AssetAudioPlayer(private val context: Context) : AudioPlayer {

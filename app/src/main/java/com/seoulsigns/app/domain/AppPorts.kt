@@ -34,4 +34,20 @@ interface AudioPlayer {
 
 data class SessionSnapshot(val state: LearningState, val deckId: String)
 
+data class SavedLearningSession(
+    val deckId: String,
+    val cardIds: List<String>,
+    val index: Int,
+    val answerVisible: Boolean,
+    val knownIds: Set<String>,
+    val reviewIds: Set<String>,
+    val savedAtMillis: Long,
+)
+
+interface LearningSessionStore {
+    fun load(): SavedLearningSession?
+    fun save(session: SavedLearningSession)
+    fun clear()
+}
+
 fun List<SignCard>.toLearningCards() = map { LearningCard(it.id) }
