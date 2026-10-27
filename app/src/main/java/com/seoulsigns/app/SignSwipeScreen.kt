@@ -1,5 +1,6 @@
 package com.seoulsigns.app
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -27,6 +28,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -98,7 +101,14 @@ private val Paper = Color(0xFFFFFCF6)
 @Composable
 fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
-    var japanese by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val settings = remember(context) { context.getSharedPreferences("signswipe-settings", Context.MODE_PRIVATE) }
+    var japanese by remember { mutableStateOf(settings.getBoolean("japanese", false)) }
+    val toggleLanguage = {
+        val updated = !japanese
+        japanese = updated
+        settings.edit().putBoolean("japanese", updated).apply()
+    }
     var settingsOpen by remember { mutableStateOf(false) }
     var route by remember { mutableStateOf(if (state.hasResumableSession) "resume" else "welcome") }
     var purpose by remember { mutableStateOf<String?>(null) }
@@ -125,7 +135,7 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
         WelcomeScreen(
             japanese = japanese,
             purpose = purpose,
-            onLanguage = { japanese = !japanese },
+            onLanguage = toggleLanguage,
             onPurpose = { purpose = it },
             onContinue = { route = "tutorial" },
             onSkip = { route = "tutorial" },
@@ -150,7 +160,7 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
             bookmarks = state.bookmarks,
             allCards = viewModel.allCards(),
             onSelectTab = { selectedTab = it },
-            onLanguage = { japanese = !japanese },
+            onLanguage = toggleLanguage,
             onVoice = viewModel::setVoice,
             onPreviewVoice = { viewModel.play("exit", it) },
             onStartDeck = { viewModel.startDeck(it); route = "learning" },
@@ -167,6 +177,10 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
     val session = state.session
     val current = session.current?.id?.let(viewModel::card)
     val next = session.next?.id?.let(viewModel::card)
+    var detailsCardId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(current?.id, session.answerVisible) {
+        if (session.answerVisible) detailsCardId = current?.id
+    }
 
     MaterialTheme {
         Box(Modifier.fillMaxSize().background(Paper)) {
@@ -182,7 +196,7 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
                         onAction = viewModel::act,
                     )
                 }
-                if (session.answerVisible) {
+                if (session.answerVisible || detailsCardId == current.id) {
                     CardInfoPanel(
                         card = current,
                         japanese = japanese,
@@ -215,7 +229,7 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
                 index = session.index,
                 total = session.cards.size,
                 japanese = japanese,
-                onLanguage = { japanese = !japanese },
+                onLanguage = toggleLanguage,
                 onSettings = { settingsOpen = true },
                 onDeck = viewModel::startDeck,
                 modifier = Modifier.align(Alignment.TopCenter),
@@ -468,7 +482,7 @@ private fun MainMenuScreen(
 @Composable
 private fun TodayTab(japanese: Boolean, savedCount: Int, hasResumableSession: Boolean, onStartDeck: (String) -> Unit, onResumeSession: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Text(if (japanese) "今日も一歩ずつ" else "Ready for a quick lesson?", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
@@ -493,7 +507,7 @@ private fun TodayTab(japanese: Boolean, savedCount: Int, hasResumableSession: Bo
             }
         }
         Text(
-            if (japanese) "保存した看板：$savedCount枚" else "Saved signs: $savedCount",
+            if (japanese) "保存した看板：${savedCount}枚" else "Saved signs: $savedCount",
             color = Purple,
             fontWeight = FontWeight.Bold,
         )
@@ -859,7 +873,7 @@ private fun VoiceDialog(japanese: Boolean, voice: Voice, onSelect: (Voice) -> Un
 @Composable
 private fun VoiceOption(title: String, option: Voice, selected: Voice, onSelect: (Voice) -> Unit, onPreview: (Voice) -> Unit, japanese: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { onSelect(option) }, modifier = Modifier.weight(1f)) { Text((if (selected == option) "● " else "○ ") + title + if (japanese && selected == option) " · 選択中" else "", color = if (selected == option) Purple else Ink) }
+        TextButton(onClick = { onSelect(option) }, modifier = Modifier.weight(1f)) { Text((if (selected == option) "● " else "○ ") + title, color = if (selected == option) Purple else Ink, maxLines = 1, softWrap = false) }
         TextButton(onClick = { onPreview(option) }) { Text(if (japanese) "試聴" else "Preview", color = Coral) }
     }
 }
