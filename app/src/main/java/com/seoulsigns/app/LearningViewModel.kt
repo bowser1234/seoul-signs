@@ -1,11 +1,13 @@
 package com.seoulsigns.app
 
 import androidx.lifecycle.ViewModel
+import com.seoulsigns.app.data.GameSignCatalog
 import com.seoulsigns.app.domain.Catalog
 import com.seoulsigns.app.domain.AudioPlayer
 import com.seoulsigns.app.domain.BookmarkStore
 import com.seoulsigns.app.domain.SignCard
 import com.seoulsigns.app.domain.LearningSessionStore
+import com.seoulsigns.app.domain.GameScoreHistoryStore
 import com.seoulsigns.app.domain.SavedLearningSession
 import com.seoulsigns.app.domain.Voice
 import com.seoulsigns.app.domain.VoicePreference
@@ -13,6 +15,10 @@ import com.seoulsigns.app.domain.toLearningCards
 import com.seoulsigns.core.learning.LearningAction
 import com.seoulsigns.core.learning.LearningReducer
 import com.seoulsigns.core.learning.LearningState
+import com.seoulsigns.core.learning.GameAction
+import com.seoulsigns.core.learning.SignGameFactory
+import com.seoulsigns.core.learning.SignGameReducer
+import com.seoulsigns.core.learning.SignGameState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +32,8 @@ data class LearningUiState(
     val feedback: String? = null,
     val bookmarks: Set<String> = emptySet(),
     val hasResumableSession: Boolean = false,
+    val game: SignGameState? = null,
+    val gameScoreHistory: List<Int> = emptyList(),
 ) {
     val current: SignCard? = null
 }
@@ -37,10 +45,12 @@ class LearningViewModel @Inject constructor(
     private val audioPlayer: AudioPlayer,
     private val bookmarkStore: BookmarkStore,
     private val sessionStore: LearningSessionStore,
+    private val gameScoreHistoryStore: GameScoreHistoryStore,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LearningUiState(voice = voicePreference.get(), bookmarks = bookmarkStore.all()))
+    private val _state = MutableStateFlow(LearningUiState(voice = voicePreference.get(), bookmarks = bookmarkStore.all(), gameScoreHistory = gameScoreHistoryStore.all()))
     val state: StateFlow<LearningUiState> = _state.asStateFlow()
     private var cards = catalog.cards
+    private var cardsById = cards.associateBy(SignCard::id)
     private var previousState: LearningState? = null
     private var sessionStartedAtMillis = System.currentTimeMillis()
 
@@ -67,37 +77,75 @@ class LearningViewModel @Inject constructor(
         } else {
             sessionStore.clear()
         }
+        cardsById = cards.associateBy(SignCard::id)
     }
 
-    fun card(id: String): SignCard? = catalog.cards.find { it.id == id }
+    fun card(id: String): SignCard? = cardsById[id] ?: catalog.cards.find { it.id == id }
     fun allCards(): List<SignCard> = catalog.cards
 
     fun startDeck(deck: String) {
         previousState = null
         sessionStartedAtMillis = System.currentTimeMillis()
-        cards = catalog.cardsFor(deck)
-        _state.value = _state.value.copy(deck = deck, session = LearningState(cards.toLearningCards()), feedback = null)
+        activateCards(catalog.cardsFor(deck))
+        _state.value = _state.value.copy(deck = deck, session = LearningState(cards.toLearningCards()), feedback = null, game = null)
         persistSession()
+    }
+
+    fun restartCurrentSession() {
+        if (cards.isEmpty()) return
+        previousState = null
+        sessionStartedAtMillis = System.currentTimeMillis()
+        activateCards(cards.toList())
+        _state.value = _state.value.copy(session = LearningState(cards.toLearningCards()), feedback = null, game = null)
+        persistSession()
+    }
+
+    fun startGame() {
+        previousState = null
+        sessionStartedAtMillis = System.currentTimeMillis()
+        sessionStore.clear()
+        activateCards(GameSignCatalog.cards)
+        val game = SignGameFactory.create(cards.toLearningCards())
+        _state.value = _state.value.copy(
+            deck = "Game",
+            session = LearningState(emptyList()),
+            game = game,
+            feedback = null,
+            hasResumableSession = false,
+        )
+    }
+
+    fun gameAct(action: GameAction) {
+        val game = _state.value.game ?: return
+        val updated = SignGameReducer.reduce(game, action)
+        val completedNow = game.status == com.seoulsigns.core.learning.GameStatus.PLAYING && updated.status != com.seoulsigns.core.learning.GameStatus.PLAYING
+        if (completedNow) gameScoreHistoryStore.add(updated.score)
+        _state.value = _state.value.copy(
+            game = updated,
+            feedback = null,
+            gameScoreHistory = if (completedNow) gameScoreHistoryStore.all() else _state.value.gameScoreHistory,
+        )
     }
 
     fun startCard(cardId: String) {
         val card = catalog.cards.find { it.id == cardId } ?: return
         previousState = null
         sessionStartedAtMillis = System.currentTimeMillis()
-        cards = listOf(card)
-        _state.value = _state.value.copy(deck = card.korean, session = LearningState(cards.toLearningCards()), feedback = null)
+        activateCards(listOf(card))
+        _state.value = _state.value.copy(deck = card.korean, session = LearningState(cards.toLearningCards()), feedback = null, game = null)
         persistSession()
     }
 
     fun startSavedCards() {
         previousState = null
         sessionStartedAtMillis = System.currentTimeMillis()
-        cards = catalog.cards.filter { it.id in bookmarkStore.all() }
-        _state.value = _state.value.copy(deck = "Saved signs", session = LearningState(cards.toLearningCards()), feedback = null)
+        activateCards(catalog.cards.filter { it.id in bookmarkStore.all() })
+        _state.value = _state.value.copy(deck = "Saved signs", session = LearningState(cards.toLearningCards()), feedback = null, game = null)
         persistSession()
     }
 
     fun act(action: LearningAction) {
+        if (_state.value.game != null) return
         val old = _state.value.session
         val next = LearningReducer.reduce(old, action)
         if (next != old && next.index > old.index) previousState = old
@@ -153,6 +201,11 @@ class LearningViewModel @Inject constructor(
             ),
         )
         _state.value = _state.value.copy(hasResumableSession = true)
+    }
+
+    private fun activateCards(activeCards: List<SignCard>) {
+        cards = activeCards
+        cardsById = activeCards.associateBy(SignCard::id)
     }
 
     private companion object {

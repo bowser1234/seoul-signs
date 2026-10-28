@@ -1,1 +1,1 @@
-window.SIGNSWIPE_GEMINI = {"voice":"Kore","ids":["exit","transfer","platform","entrance","restaurant","takeout","menu","cafe","order","open","sale","checkout","restroom","information","nosmoking","danger","pharmacy"]};
+window.SIGNSWIPE_GEMINI = {"voice":"Kore","ids":["exit","transfer","platform","entrance","restaurant","takeout","menu","cafe","order","open","sale","checkout","restroom","information","nosmoking","danger","pharmacy","hospital","emergency","checkin","rooms","postoffice"]};

@@ -89,7 +89,32 @@
       "text": "약국",
       "file": "pharmacy.wav",
       "mime_type": "audio/wav"
+    },
+    "hospital": {
+      "text": "병원",
+      "file": "hospital.wav",
+      "mime_type": "audio/wav"
+    },
+    "emergency": {
+      "text": "응급실",
+      "file": "emergency.wav",
+      "mime_type": "audio/wav"
+    },
+    "checkin": {
+      "text": "체크인",
+      "file": "checkin.wav",
+      "mime_type": "audio/wav"
+    },
+    "rooms": {
+      "text": "객실",
+      "file": "rooms.wav",
+      "mime_type": "audio/wav"
+    },
+    "postoffice": {
+      "text": "우체국",
+      "file": "postoffice.wav",
+      "mime_type": "audio/wav"
     }
   },
-  "generated_at": "2026-10-20T22:48:20.960Z"
+  "generated_at": "2026-10-27T01:47:54.584Z"
 }

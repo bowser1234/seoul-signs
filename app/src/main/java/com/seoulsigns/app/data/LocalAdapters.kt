@@ -2,12 +2,18 @@ package com.seoulsigns.app.data
 
 import android.content.Context
 import android.media.MediaPlayer
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import com.seoulsigns.app.domain.AudioPlayer
+import com.seoulsigns.app.domain.AudioPlaybackPlan
 import com.seoulsigns.app.domain.BookmarkStore
 import com.seoulsigns.app.domain.LearningSessionStore
+import com.seoulsigns.app.domain.GameScoreHistoryStore
 import com.seoulsigns.app.domain.SavedLearningSession
 import com.seoulsigns.app.domain.Voice
 import com.seoulsigns.app.domain.VoicePreference
+import com.seoulsigns.app.domain.resolveAudioPlaybackPlan
+import java.util.Locale
 
 class VoiceSettings(context: Context) : VoicePreference {
     private val preferences = context.getSharedPreferences("signswipe-settings", Context.MODE_PRIVATE)
@@ -65,28 +71,58 @@ class LearningSessionSettings(context: Context) : LearningSessionStore {
     override fun clear() { preferences.edit().remove("session").apply() }
 }
 
+class GameScoreHistorySettings(context: Context) : GameScoreHistoryStore {
+    private val preferences = context.getSharedPreferences("signswipe-game-history", Context.MODE_PRIVATE)
+    override fun all(): List<Int> = runCatching {
+        val values = org.json.JSONArray(preferences.getString("scores", "[]"))
+        buildList { for (index in 0 until values.length()) add(values.getInt(index)) }
+    }.getOrDefault(emptyList())
+
+    override fun add(score: Int) {
+        val updated = all() + score
+        preferences.edit().putString("scores", org.json.JSONArray(updated).toString()).apply()
+    }
+}
+
 class AssetAudioPlayer(private val context: Context) : AudioPlayer {
     private var player: MediaPlayer? = null
+    private var speechEngine: TextToSpeech? = null
+    private var speechInitialized = false
+    private var speechReady = false
+    private var pendingSpeech: PendingSpeech? = null
+
+    private data class PendingSpeech(val text: String, val onFeedback: (String) -> Unit)
+
+    init {
+        speechEngine = TextToSpeech(context.applicationContext) { status ->
+            speechInitialized = true
+            if (status == TextToSpeech.SUCCESS) {
+                val languageStatus = speechEngine?.setLanguage(Locale.KOREAN)
+                speechReady = languageStatus != null && languageStatus >= TextToSpeech.LANG_AVAILABLE
+            }
+            pendingSpeech?.also { pendingSpeech = null }?.let(::speakWithDevice)
+        }
+    }
 
     override fun play(cardId: String, voice: Voice, onError: (String) -> Unit) {
         stop()
-        val primaryPath = if (voice == Voice.TYPECAST) "audio/typecast/$cardId.mp3" else "audio/gemini/$cardId.wav"
-        val primaryDescriptor = runCatching { context.assets.openFd(primaryPath) }.getOrNull()
-        val (descriptor, fallbackUsed) = if (primaryDescriptor != null) {
-            primaryDescriptor to false
-        } else if (voice == Voice.GEMINI) {
-            val typecast = runCatching { context.assets.openFd("audio/typecast/$cardId.mp3") }.getOrNull()
-            if (typecast != null) typecast to true else {
+        val plan = resolveAudioPlaybackPlan(cardId, voice) { path ->
+            runCatching { context.assets.openFd(path).use { } }.isSuccess
+        }
+        if (plan is AudioPlaybackPlan.DeviceSpeech) {
+            val korean = (CardCatalog.cards + GameSignCatalog.cards).firstOrNull { it.id == cardId }?.korean
+            if (korean == null) {
                 onError("No recording is available for this sign.")
                 return
             }
-        } else {
-            onError("No typecast recording is available for this sign.")
+            val request = PendingSpeech(korean, onError)
+            if (!speechInitialized) pendingSpeech = request else speakWithDevice(request)
             return
         }
+        plan as AudioPlaybackPlan.Recording
         val nextPlayer = MediaPlayer()
         try {
-            descriptor.use { source ->
+            context.assets.openFd(plan.assetPath).use { source ->
                 nextPlayer.setDataSource(source.fileDescriptor, source.startOffset, source.length)
             }
             nextPlayer.apply {
@@ -96,12 +132,28 @@ class AssetAudioPlayer(private val context: Context) : AudioPlayer {
                 start()
             }
             player = nextPlayer
-            if (fallbackUsed) onError("Gemini recording unavailable. Playing Typecast instead.")
+            if (plan.fallbackUsed) onError("Gemini recording unavailable. Playing Typecast instead.")
         } catch (_: Exception) {
             nextPlayer.release()
             onError("Audio could not be played.")
         }
     }
 
-    override fun stop() { player?.release(); player = null }
+    private fun speakWithDevice(request: PendingSpeech) {
+        val engine = speechEngine
+        if (!speechReady || engine == null) {
+            request.onFeedback("Your device's Korean voice is unavailable.")
+            return
+        }
+        val result = engine.speak(request.text, TextToSpeech.QUEUE_FLUSH, Bundle(), "sign-${System.nanoTime()}")
+        if (result == TextToSpeech.ERROR) request.onFeedback("Your device's Korean voice is unavailable.")
+        else request.onFeedback("Voice clip unavailable; using your device's Korean voice.")
+    }
+
+    override fun stop() {
+        player?.release()
+        player = null
+        pendingSpeech = null
+        speechEngine?.stop()
+    }
 }

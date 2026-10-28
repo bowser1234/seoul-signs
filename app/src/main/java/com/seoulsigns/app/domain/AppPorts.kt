@@ -11,7 +11,10 @@ data class SignCard(
     val japanese: String,
     val contextEnglish: String,
     val contextJapanese: String,
+    val gameSignStyle: GameSignStyle? = null,
 )
+
+enum class GameSignStyle { STORE, WAYFINDING, SERVICE, NOTICE }
 
 interface Catalog {
     val cards: List<SignCard>
@@ -48,6 +51,11 @@ interface LearningSessionStore {
     fun load(): SavedLearningSession?
     fun save(session: SavedLearningSession)
     fun clear()
+}
+
+interface GameScoreHistoryStore {
+    fun all(): List<Int>
+    fun add(score: Int)
 }
 
 fun List<SignCard>.toLearningCards() = map { LearningCard(it.id) }
