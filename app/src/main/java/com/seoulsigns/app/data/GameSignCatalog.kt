@@ -4,13 +4,13 @@ import com.seoulsigns.app.domain.GameSignStyle
 import com.seoulsigns.app.domain.SignCard
 
 /**
- * A curated deck of single-token Korean sign text. It includes common
- * standalone signs without named locations or brands. A run
+ * A large curated deck of single-token Korean sign text. It includes common
+ * standalone signs and realistic neighborhood + storefront labels. A run
  * shuffles the deck and never repeats either an ID or a visible Korean prompt.
  */
 object GameSignCatalog {
     val cards: List<SignCard> by lazy {
-        words.map { entry ->
+        val standalone = words.map { entry ->
             SignCard(
                 id = "game-" + entry.id,
                 korean = entry.korean,
@@ -22,7 +22,24 @@ object GameSignCatalog {
                 gameSignStyle = entry.style,
             )
         }
-        .also { all ->
+        val nameablePlaces = words.filter { it.id in storefrontWordIds }
+        val neighborhoodSigns = neighborhoods.filterNot { it.id in brandedPlaces }.flatMap { area ->
+            nameablePlaces.map { place ->
+                SignCard(
+                    id = "game-${area.id}-${place.id}",
+                    korean = area.korean + place.korean,
+                    romanization = "",
+                    // Ask for the sign's core meaning. The neighborhood appears
+                    // in the context so learners do not need to type the location.
+                    english = place.english,
+                    japanese = place.japanese,
+                    contextEnglish = "A Korean sign for ${place.english.substringBefore(" / ")} in ${area.english}.",
+                    contextJapanese = "${area.japanese}にある${place.japanese.substringBefore(" / ")}の韓国語看板です。",
+                    gameSignStyle = place.style,
+                )
+            }
+        }
+        (standalone + neighborhoodSigns).also { all ->
             check(all.map(SignCard::id).distinct().size == all.size) { "Game sign IDs must be unique" }
             check(all.map(SignCard::korean).distinct().size == all.size) { "Game prompts must be unique" }
             check(all.all { it.korean.isNotBlank() && it.korean.none(Char::isWhitespace) }) {
@@ -38,6 +55,8 @@ object GameSignCatalog {
         val japanese: String,
         val style: GameSignStyle,
     )
+
+    private data class Neighborhood(val id: String, val korean: String, val english: String, val japanese: String)
 
     private fun word(id: String, korean: String, english: String, japanese: String, style: GameSignStyle) =
         Word(id, korean, english, japanese, style)
@@ -250,5 +269,127 @@ object GameSignCatalog {
         word("emergency-bell", "비상벨", "Emergency alarm button", "非常ベル", GameSignStyle.NOTICE),
         word("handrail", "손잡이", "Handrail / hold here", "手すり", GameSignStyle.NOTICE),
         word("keep-clear", "적재금지", "Do not store items here", "荷物を置かないでください", GameSignStyle.NOTICE),
+    )
+
+    // Shop, food, and public-facing service names form natural single-token
+    // storefront labels when preceded by a neighborhood name.
+    private val storefrontWordIds = setOf(
+        "pharmacy", "hospital", "clinic", "dentist", "oriental-clinic", "pediatrics", "dermatology",
+        "internal-medicine", "ophthalmology", "orthopedics", "ent-clinic", "obgyn", "emergency-room",
+        "laundry", "hair-salon", "nail-salon", "tailor", "florist", "bookstore", "optician",
+        "stationery-store", "convenience-store", "supermarket", "market", "bakery", "cafe", "coffee",
+        "restaurant", "korean-restaurant", "chicken", "pizza", "hamburger", "kimbap", "tteokbokki",
+        "sundae", "ramyeon", "dumplings", "bibimbap", "bulgogi", "pork-belly", "naengmyeon",
+        "kalguksu", "kimchi-stew", "doenjang-stew", "gukbap", "pork-cutlet", "galbi", "jokbal",
+        "bossam", "fried-rice", "coffee", "americano", "cafe-latte", "vanilla-latte", "cappuccino",
+        "espresso", "iced-tea", "lemonade", "smoothie", "dessert", "cake", "shaved-ice",
+        "hotel", "guesthouse", "hostel", "pension", "bank", "atm", "currency-exchange",
+        "post-office", "police-station", "fire-station", "gas-station", "ev-charging", "parking",
+        "subway-station", "bus-stop", "taxi-stand", "tourist-information", "lost-and-found", "locker",
+        "restroom", "nursing-room", "cinema", "museum", "gallery", "library", "park", "gym",
+        "public-bath", "marketplace", "department-store", "shopping-mall", "photo-studio", "clinic",
+    )
+
+    // Keep geographic areas and public landmarks, but do not generate cards
+    // that depend on a commercial venue, attraction, or company brand name.
+    private val brandedPlaces = setOf(
+        "coex", "gangwon-alpensia", "yongin-everland", "daejeon-sungsimdang",
+        "chuncheon-legoland", "gapyeong-petite", "yangyang-surfyy", "pohang-spacewalk",
+    )
+
+    private val neighborhoods = listOf(
+        Neighborhood("hongdae", "홍대", "Hongdae", "弘大"), Neighborhood("myeongdong", "명동", "Myeong-dong", "明洞"),
+        Neighborhood("gangnam", "강남", "Gangnam", "江南"), Neighborhood("seongsu", "성수", "Seongsu", "聖水"),
+        Neighborhood("itaewon", "이태원", "Itaewon", "梨泰院"), Neighborhood("insadong", "인사동", "Insadong", "仁寺洞"),
+        Neighborhood("bukchon", "북촌", "Bukchon", "北村"), Neighborhood("yeonnam", "연남동", "Yeonnam-dong", "延南洞"),
+        Neighborhood("ikseon", "익선동", "Ikseon-dong", "益善洞"), Neighborhood("euljiro", "을지로", "Euljiro", "乙支路"),
+        Neighborhood("jongno", "종로", "Jongno", "鐘路"), Neighborhood("dongdaemun", "동대문", "Dongdaemun", "東大門"),
+        Neighborhood("jamsil", "잠실", "Jamsil", "蚕室"), Neighborhood("sinchon", "신촌", "Sinchon", "新村"),
+        Neighborhood("daehangno", "대학로", "Daehangno", "大学路"), Neighborhood("cheongdam", "청담동", "Cheongdam-dong", "清潭洞"),
+        Neighborhood("apgujeong", "압구정", "Apgujeong", "狎鴎亭"), Neighborhood("hannam", "한남동", "Hannam-dong", "漢南洞"),
+        Neighborhood("yeouido", "여의도", "Yeouido", "汝矣島"), Neighborhood("samcheong", "삼청동", "Samcheong-dong", "三清洞"),
+        Neighborhood("mangwon", "망원동", "Mangwon-dong", "望遠洞"), Neighborhood("sangsu", "상수동", "Sangsu-dong", "上水洞"),
+        Neighborhood("hapjeong", "합정", "Hapjeong", "合井"), Neighborhood("garosu", "가로수길", "Garosu-gil", "カロスキル"),
+        Neighborhood("coex", "코엑스", "COEX", "COEX"), Neighborhood("seoulstation", "서울역", "Seoul Station", "ソウル駅"),
+        Neighborhood("gwanghwamun", "광화문", "Gwanghwamun", "光化門"), Neighborhood("namdaemun", "남대문", "Namdaemun", "南大門"),
+        Neighborhood("itaewon2", "경리단길", "Gyeongnidan-gil", "経理団通り"), Neighborhood("haebangchon", "해방촌", "Haebangchon", "解放村"),
+        Neighborhood("busan-seomyeon", "서면", "Seomyeon", "西面"), Neighborhood("busan-haeundae", "해운대", "Haeundae", "海雲台"),
+        Neighborhood("busan-gwangalli", "광안리", "Gwangalli", "広安里"), Neighborhood("busan-nampo", "남포동", "Nampo-dong", "南浦洞"),
+        Neighborhood("busan-gijang", "기장", "Gijang", "機張"), Neighborhood("jeju-aewol", "애월", "Aewol", "涯月"),
+        Neighborhood("jeju-seogwipo", "서귀포", "Seogwipo", "西帰浦"), Neighborhood("jeju-jungmun", "중문", "Jungmun", "中文"),
+        Neighborhood("jeju-jeju", "제주시", "Jeju City", "済州市"), Neighborhood("incheon-songdo", "송도", "Songdo", "松島"),
+        Neighborhood("incheon-chinatown", "인천차이나타운", "Incheon Chinatown", "仁川チャイナタウン"), Neighborhood("suwon", "수원", "Suwon", "水原"),
+        Neighborhood("jeonju", "전주", "Jeonju", "全州"), Neighborhood("gyeongju", "경주", "Gyeongju", "慶州"),
+        Neighborhood("daejeon", "대전", "Daejeon", "大田"), Neighborhood("daegu", "대구", "Daegu", "大邱"),
+        Neighborhood("sokcho", "속초", "Sokcho", "束草"), Neighborhood("gangneung", "강릉", "Gangneung", "江陵"),
+        Neighborhood("yeosu", "여수", "Yeosu", "麗水"), Neighborhood("tongyeong", "통영", "Tongyeong", "統営"),
+        Neighborhood("pohang", "포항", "Pohang", "浦項"), Neighborhood("andong", "안동", "Andong", "安東"),
+        Neighborhood("chuncheon", "춘천", "Chuncheon", "春川"), Neighborhood("wonju", "원주", "Wonju", "原州"),
+        Neighborhood("cheongju", "청주", "Cheongju", "清州"), Neighborhood("gwangju", "광주", "Gwangju", "光州"),
+        Neighborhood("ulsan", "울산", "Ulsan", "蔚山"), Neighborhood("paju", "파주", "Paju", "坡州"),
+        Neighborhood("yangyang", "양양", "Yangyang", "襄陽"), Neighborhood("gapyeong", "가평", "Gapyeong", "加平"),
+        Neighborhood("seoul-yongsan", "용산", "Yongsan", "龍山"),
+        Neighborhood("seoul-samseong", "삼성동", "Samseong-dong", "三成洞"), Neighborhood("seoul-nonhyeon", "논현동", "Nonhyeon-dong", "論峴洞"),
+        Neighborhood("seoul-seorae", "서래마을", "Seorae Village", "ソレマウル"), Neighborhood("seoul-banpo", "반포동", "Banpo-dong", "盤浦洞"),
+        Neighborhood("seoul-seochon", "서촌", "Seochon", "西村"), Neighborhood("seoul-hyewha", "혜화동", "Hyehwa-dong", "恵化洞"),
+        Neighborhood("seoul-sinchang", "창신동", "Changsin-dong", "昌信洞"), Neighborhood("seoul-hyehwa", "혜화", "Hyehwa", "恵化"),
+        Neighborhood("seoul-mullae", "문래동", "Mullae-dong", "文来洞"), Neighborhood("seoul-dangsan", "당산동", "Dangsan-dong", "堂山洞"),
+        Neighborhood("seoul-mokdong", "목동", "Mok-dong", "木洞"), Neighborhood("seoul-sillim", "신림동", "Sillim-dong", "新林洞"),
+        Neighborhood("seoul-bongcheon", "봉천동", "Bongcheon-dong", "奉天洞"), Neighborhood("seoul-nakseongdae", "낙성대", "Nakseongdae", "落星垈"),
+        Neighborhood("seoul-konkuk", "건대입구", "Konkuk University", "建大入口"), Neighborhood("seoul-wangsimni", "왕십리", "Wangsimni", "往十里"),
+        Neighborhood("seoul-seongsu2", "뚝섬", "Ttukseom", "トゥクソム"), Neighborhood("seoul-jayang", "자양동", "Jayangu-dong", "紫陽洞"),
+        Neighborhood("seoul-suyu", "수유동", "Suyu-dong", "水踰洞"), Neighborhood("seoul-nowon", "노원", "Nowon", "蘆原"),
+        Neighborhood("seoul-dobong", "도봉", "Dobong", "道峰"), Neighborhood("seoul-eunpyeong", "은평", "Eunpyeong", "恩平"),
+        Neighborhood("seoul-seodaemun", "서대문", "Seodaemun", "西大門"), Neighborhood("seoul-mapogu", "마포", "Mapo", "麻浦"),
+        Neighborhood("seoul-junggu", "중구", "Jung-gu", "中区"), Neighborhood("seoul-seongbuk", "성북", "Seongbuk", "城北"),
+        Neighborhood("seoul-guro", "구로", "Guro", "九老"), Neighborhood("seoul-geumcheon", "금천", "Geumcheon", "衿川"),
+        Neighborhood("seoul-gangseo", "강서", "Gangseo", "江西"), Neighborhood("seoul-gwanak", "관악", "Gwanak", "冠岳"),
+        Neighborhood("seoul-dongjak", "동작", "Dongjak", "銅雀"), Neighborhood("seoul-songpa", "송파", "Songpa", "松坡"),
+        Neighborhood("seoul-gangdong", "강동", "Gangdong", "江東"), Neighborhood("seoul-gangbuk", "강북", "Gangbuk", "江北"),
+        Neighborhood("seoul-jungnang", "중랑", "Jungnang", "中浪"), Neighborhood("seoul-gwangjin", "광진", "Gwangjin", "広津"),
+        Neighborhood("seoul-yangcheon", "양천", "Yangcheon", "陽川"), Neighborhood("seoul-seongdong", "성동", "Seongdong", "城東"),
+        Neighborhood("busan-centum", "센텀시티", "Centum City", "センタムシティ"), Neighborhood("busan-gamcheon", "감천문화마을", "Gamcheon Culture Village", "甘川文化村"),
+        Neighborhood("busan-songdo", "송도해수욕장", "Songdo Beach", "松島海水浴場"), Neighborhood("busan-dadaepo", "다대포", "Dadaepo", "多大浦"),
+        Neighborhood("busan-yeongdo", "영도", "Yeongdo", "影島"), Neighborhood("busan-gijang2", "오시리아", "Osiria", "オシリア"),
+        Neighborhood("busan-oncheon", "온천장", "Oncheonjang", "温泉場"), Neighborhood("busan-dongnae", "동래", "Dongnae", "東萊"),
+        Neighborhood("busan-bujeon", "부전동", "Bujeon-dong", "釜田洞"), Neighborhood("busan-kyungsung", "경성대", "Kyungsung University", "慶星大学"),
+        Neighborhood("busan-pukyong", "부경대", "Pukyong National University", "釜慶大学"), Neighborhood("busan-millak", "민락동", "Millak-dong", "民楽洞"),
+        Neighborhood("busan-dongbaek", "동백섬", "Dongbaekseom", "冬柏島"), Neighborhood("busan-jagalchi", "자갈치", "Jagalchi", "チャガルチ"),
+        Neighborhood("busan-biff", "비프광장", "BIFF Square", "BIFF広場"), Neighborhood("busan-taejongdae", "태종대", "Taejongdae", "太宗台"),
+        Neighborhood("jeju-hallim", "한림", "Hallim", "翰林"), Neighborhood("jeju-hyeopjae", "협재", "Hyeopjae", "挟才"),
+        Neighborhood("jeju-seongsan", "성산", "Seongsan", "城山"), Neighborhood("jeju-udo", "우도", "Udo", "牛島"),
+        Neighborhood("jeju-hamdeok", "함덕", "Hamdeok", "咸徳"), Neighborhood("jeju-gimnyeong", "김녕", "Gimnyeong", "金寧"),
+        Neighborhood("jeju-pyoseon", "표선", "Pyoseon", "表善"), Neighborhood("jeju-moseulpo", "모슬포", "Moseulpo", "慕瑟浦"),
+        Neighborhood("jeju-seogwipo2", "중앙로터리", "Seogwipo Jungang Rotary", "西帰浦中央ロータリー"), Neighborhood("jeju-dongmun", "동문시장", "Dongmun Market", "東門市場"),
+        Neighborhood("incheon-bupyeong", "부평", "Bupyeong", "富平"), Neighborhood("incheon-guwol", "구월동", "Guwol-dong", "九月洞"),
+        Neighborhood("incheon-wolmido", "월미도", "Wolmido", "月尾島"), Neighborhood("incheon-openport", "개항장", "Incheon Open Port", "開港場"),
+        Neighborhood("incheon-cheongna", "청라", "Cheongna", "青羅"), Neighborhood("incheon-international", "인천공항", "Incheon Airport", "仁川空港"),
+        Neighborhood("suwon-haenggung", "행궁동", "Haenggung-dong", "行宮洞"), Neighborhood("suwon-ingyedong", "인계동", "Ingye-dong", "仁渓洞"),
+        Neighborhood("suwon-gwanggyo", "광교", "Gwanggyo", "光教"), Neighborhood("yongin-everland", "에버랜드", "Everland", "エバーランド"),
+        Neighborhood("yongin-suji", "수지", "Suji", "水枝"), Neighborhood("seongnam-pangyo", "판교", "Pangyo", "板橋"),
+        Neighborhood("seongnam-jeongja", "정자동", "Jeongja-dong", "亭子洞"), Neighborhood("goyang-ilsan", "일산", "Ilsan", "一山"),
+        Neighborhood("goyang-lake", "호수공원", "Lake Park", "湖水公園"), Neighborhood("paju-heiri", "헤이리마을", "Heyri Art Village", "ヘイリ芸術村"),
+        Neighborhood("paju-bookcity", "파주출판도시", "Paju Book City", "坡州出版都市"), Neighborhood("gangwon-nami", "남이섬", "Nami Island", "南怡島"),
+        Neighborhood("gangwon-alpensia", "알펜시아", "Alpensia", "アルペンシア"), Neighborhood("gangwon-daegwallyeong", "대관령", "Daegwallyeong", "大關嶺"),
+        Neighborhood("gangwon-jeongdongjin", "정동진", "Jeongdongjin", "正東津"), Neighborhood("gangwon-anmok", "안목해변", "Anmok Beach", "安木海辺"),
+        Neighborhood("gangwon-jumunjin", "주문진", "Jumunjin", "注文津"), Neighborhood("gangwon-sokcho-beach", "속초해변", "Sokcho Beach", "束草海辺"),
+        Neighborhood("jeonju-hanok", "전주한옥마을", "Jeonju Hanok Village", "全州韓屋村"), Neighborhood("jeonju-gaeksa", "객리단길", "Gaekridan-gil", "客理団通り"),
+        Neighborhood("gyeongju-hwangnidan", "황리단길", "Hwangnidan-gil", "皇理団通り"), Neighborhood("gyeongju-bomun", "보문단지", "Bomun Tourist Complex", "普門観光団地"),
+        Neighborhood("daegu-dongseong", "동성로", "Dongseong-ro", "東城路"), Neighborhood("daegu-suseong", "수성못", "Suseongmot", "寿城区池"),
+        Neighborhood("daegu-seomun", "서문시장", "Seomun Market", "西門市場"), Neighborhood("daejeon-eunhaeng", "은행동", "Eunhaeng-dong", "銀杏洞"),
+        Neighborhood("daejeon-yuseong", "유성온천", "Yuseong Hot Springs", "儒城温泉"), Neighborhood("daejeon-sungsimdang", "성심당", "Sungsimdang", "聖心堂"),
+        Neighborhood("gwangju-yangnim", "양림동", "Yangnim-dong", "良林洞"), Neighborhood("gwangju-chungjang", "충장로", "Chungjang-ro", "忠壮路"),
+        Neighborhood("yeosu-romantic", "낭만포차거리", "Romantic Pocha Street", "ロマン屋台通り"), Neighborhood("yeosu-odongdo", "오동도", "Odongdo", "梧桐島"),
+        Neighborhood("tongyeong-dpirang", "동피랑", "Dongpirang", "東陂郎"), Neighborhood("tongyeong-dara", "달아공원", "Dara Park", "達牙公園"),
+        Neighborhood("pohang-spacewalk", "스페이스워크", "Space Walk", "スペースウォーク"), Neighborhood("andong-hahoe", "하회마을", "Hahoe Folk Village", "河回村"),
+        Neighborhood("chuncheon-myeongdong", "춘천명동", "Chuncheon Myeong-dong", "春川明洞"), Neighborhood("chuncheon-legoland", "레고랜드", "Legoland Korea", "レゴランド"),
+        Neighborhood("cheongju-sangdangsanseong", "상당산성", "Sangdangsanseong Fortress", "上党山城"), Neighborhood("sokcho-abai", "아바이마을", "Abai Village", "アバイ村"),
+        Neighborhood("yangyang-surfyy", "서피비치", "Surfyy Beach", "サーフィービーチ"), Neighborhood("yangyang-naksan", "낙산사", "Naksansa Temple", "洛山寺"),
+        Neighborhood("gapyeong-jara", "자라섬", "Jarasum Island", "チャラ島"), Neighborhood("gapyeong-petite", "쁘띠프랑스", "Petite France", "プチフランス"),
+        Neighborhood("boseong-green", "보성녹차밭", "Boseong Green Tea Fields", "宝城緑茶畑"), Neighborhood("damyang-juknokwon", "죽녹원", "Juknokwon Bamboo Garden", "竹緑苑"),
+        Neighborhood("suncheon-bay", "순천만", "Suncheon Bay", "順天湾"), Neighborhood("mokpo-modern", "목포근대역사관", "Mokpo Modern History Museum", "木浦近代歴史館"),
+        Neighborhood("taean-flower", "태안꽃지", "Taean Kkotji Beach", "泰安コッチ海岸"), Neighborhood("boryeong-daecheon", "대천해수욕장", "Daecheon Beach", "大川海水浴場"),
+        Neighborhood("buyeo-gungnamji", "궁남지", "Gungnamji Pond", "宮南池"), Neighborhood("gongju-hanok", "공주한옥마을", "Gongju Hanok Village", "公州韓屋村"),
+        Neighborhood("jecheon-cheongpung", "청풍호", "Cheongpung Lake", "清風湖"), Neighborhood("danyang-dodamsambong", "도담삼봉", "Dodamsambong Peaks", "島潭三峰"),
     )
 }
