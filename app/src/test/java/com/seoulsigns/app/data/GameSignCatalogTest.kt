@@ -6,7 +6,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import com.seoulsigns.app.domain.toLearningCards
 import com.seoulsigns.core.learning.SignGameFactory
-import com.seoulsigns.core.learning.AnswerMatcher
 import kotlin.random.Random
 
 class GameSignCatalogTest {
@@ -16,7 +15,7 @@ class GameSignCatalogTest {
         val gameIds = cards.map { it.id }
         val prompts = cards.map { it.korean }
 
-        assertTrue("Expected a large catalog of realistic sign prompts", cards.size >= 10_000)
+        assertEquals("Only standalone sign prompts should be included", 201, cards.size)
         assertEquals(gameIds.size, gameIds.toSet().size)
         assertEquals(prompts.size, prompts.toSet().size)
         assertTrue(prompts.all { it.isNotBlank() && it.none(Char::isWhitespace) })
@@ -40,12 +39,4 @@ class GameSignCatalogTest {
         assertNotEquals(runIds, secondRun.cards.map { it.id })
     }
 
-    @Test
-    fun `location-prefixed game sign still accepts its core localized meaning`() {
-        val pharmacy = GameSignCatalog.cards.first { it.id == "game-tongyeong-dara-pharmacy" }
-
-        assertTrue(AnswerMatcher.matches("Pharmacy", pharmacy.english))
-        assertTrue(AnswerMatcher.matches("Drugstore", pharmacy.english))
-        assertTrue(pharmacy.contextEnglish.contains("Dara Park"))
-    }
 }
