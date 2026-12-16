@@ -16,7 +16,7 @@ class GameSignCatalogTest {
         val gameIds = cards.map { it.id }
         val prompts = cards.map { it.korean }
 
-        assertTrue("Expected a large catalog of realistic sign prompts", cards.size >= 10_000)
+            assertTrue("Expected a varied catalog of everyday sign prompts", cards.size >= 200)
         assertEquals(gameIds.size, gameIds.toSet().size)
         assertEquals(prompts.size, prompts.toSet().size)
         assertTrue(prompts.all { it.isNotBlank() && it.none(Char::isWhitespace) })
@@ -41,20 +41,21 @@ class GameSignCatalogTest {
     }
 
     @Test
-    fun `location-prefixed game sign still accepts its core localized meaning`() {
-        val pharmacy = GameSignCatalog.cards.first { it.id == "game-tongyeong-dara-pharmacy" }
+    fun `standalone game sign accepts its localized meaning`() {
+        val pharmacy = GameSignCatalog.cards.first { it.id == "game-pharmacy" }
 
         assertTrue(AnswerMatcher.matches("Pharmacy", pharmacy.english))
         assertTrue(AnswerMatcher.matches("Drugstore", pharmacy.english))
-        assertTrue(pharmacy.contextEnglish.contains("Dara Park"))
+        assertEquals("약국", pharmacy.korean)
     }
 
     @Test
-    fun `game cards keep geographic names and omit commercial brand locations`() {
+    fun `game signs use standalone everyday text without geographic prefixes`() {
         val cards = GameSignCatalog.cards
-        val brandedPrefixes = listOf("코엑스", "알펜시아", "에버랜드", "성심당", "레고랜드", "쁘띠프랑스", "서피비치", "스페이스워크")
 
-        assertTrue(cards.any { it.korean.startsWith("대관령") })
-        assertTrue(cards.none { card -> brandedPrefixes.any(card.korean::startsWith) })
+        assertTrue(cards.any { it.korean == "약국" })
+        assertTrue(cards.any { it.korean == "버스정류장" })
+        assertTrue(cards.none { it.korean.startsWith("대관령") || it.korean.startsWith("여수") })
+        assertTrue(cards.none { it.id.contains("tongyeong") || it.id.contains("daegwallyeong") })
     }
 }

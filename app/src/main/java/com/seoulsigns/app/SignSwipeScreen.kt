@@ -133,7 +133,7 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
 
     val openAnswerInput: (SignCard) -> Unit = { card ->
         guessCard = card
-        guessText = ""
+        guessText = if (japanese) card.answerPrefixJapanese else card.answerPrefixEnglish
         guessError = false
     }
 
@@ -306,7 +306,7 @@ fun SignSwipeScreen(viewModel: LearningViewModel = hiltViewModel()) {
                 modifier = Modifier.align(Alignment.TopCenter),
             )
 
-            if (current != null && !session.answerVisible && (game == null || game.status == GameStatus.PLAYING)) {
+            if (current != null && !session.answerVisible && detailsCardId != current.id && (game == null || game.status == GameStatus.PLAYING)) {
                 Surface(
                     modifier = if (game != null) {
                         Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp).padding(bottom = 190.dp)
@@ -911,11 +911,17 @@ private fun SwipePhotoCard(card: SignCard, next: SignCard?, index: Int, total: I
 }
 
 @Composable
-private fun gameSignPhotoId(card: SignCard): String = when (card.gameSignStyle ?: GameSignStyle.SERVICE) {
-    GameSignStyle.STORE -> "game/storefront"
-    GameSignStyle.WAYFINDING -> "game/transit"
-    GameSignStyle.SERVICE -> "game/clinic"
-    GameSignStyle.NOTICE -> "game/notice"
+private fun gameSignPhotoId(card: SignCard): String = when (card.id) {
+    "game-cafe", "game-hongdae-cafe" -> "cafe"
+    "game-gangnam-pharmacy" -> "pharmacy"
+    "game-hongdae-entrance" -> "entrance"
+    "game-busan-station" -> "subwaystation"
+    else -> when (card.gameSignStyle ?: GameSignStyle.SERVICE) {
+        GameSignStyle.STORE -> "game/storefront-daily"
+        GameSignStyle.WAYFINDING -> "game/transit-daily"
+        GameSignStyle.SERVICE -> "game/clinic-daily"
+        GameSignStyle.NOTICE -> "game/notice-daily"
+    }
 }
 
 @Composable
@@ -938,9 +944,9 @@ private fun GameSignTextOnPhoto(card: SignCard) {
     val style = card.gameSignStyle ?: GameSignStyle.SERVICE
     val centerY = when (style) {
         GameSignStyle.STORE -> .385f
-        GameSignStyle.WAYFINDING -> .425f
+        GameSignStyle.WAYFINDING -> .345f
         GameSignStyle.SERVICE -> .31f
-        GameSignStyle.NOTICE -> .53f
+        GameSignStyle.NOTICE -> .425f
     }
     val textColor = when (style) {
         GameSignStyle.STORE -> Color(0xFF3A2C20)

@@ -12,6 +12,8 @@ data class SignCard(
     val contextEnglish: String,
     val contextJapanese: String,
     val gameSignStyle: GameSignStyle? = null,
+    val answerPrefixEnglish: String = "",
+    val answerPrefixJapanese: String = "",
 )
 
 enum class GameSignStyle { STORE, WAYFINDING, SERVICE, NOTICE }
